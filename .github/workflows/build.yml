@@ -112,7 +112,7 @@ jobs:
           KEYSTORE_PASS: ${{ secrets.KEY_STORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          # The repository variable RELEASE_CERT_SHA256 must match this signer.
+          # Repository variable RELEASE_CERT_SHA256 must match this signer.
           EXPECTED: ${{ vars.RELEASE_CERT_SHA256 }}
           REQUIRED: ${{ inputs.require_release }}
         run: |
