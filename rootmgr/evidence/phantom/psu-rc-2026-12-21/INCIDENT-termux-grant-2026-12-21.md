@@ -1,6 +1,6 @@
 # Redacted incident timeline: unexpected `com.termux` grant on 2026-12-21
 
-Scope: SM-G986U1, Android 13, serial R5CN102RCQZ, Android user 0, build 37
+Scope: SM-G986U1, Android 13, serial <device-serial>, Android user 0, build 37
 (`0.1 (37)`), Jailbreak Mode. This note preserves the original evidence and
 separates established facts from unknown attribution. It is redacted: no
 credentials, session tokens or unrelated app data are included.

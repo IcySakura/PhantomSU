@@ -1,6 +1,6 @@
 Pass 14 resume device transcript (redacted summary, 2026-12-22)
 ============================================================
-Device serial R5CN102RCQZ; boot_id 12de1927-70bf-4ac7-9369-fd68154417ac; Enforcing.
+Device serial <device-serial>; boot_id 12de1927-70bf-4ac7-9369-fd68154417ac; Enforcing.
 
 Install patched build 45 over pre-fix build 45:
   before: versionCode=45 lastUpdateTime=2026-12-22 02:31:33

@@ -17,7 +17,7 @@ PROP = """id=m3trim
 name=M3 Trim
 version=1.0
 versionCode=1
-author=buffy
+author=PhantomSU
 description=Manager UI install test
 """
 

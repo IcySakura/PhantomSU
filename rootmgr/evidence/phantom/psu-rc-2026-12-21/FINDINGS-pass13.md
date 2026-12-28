@@ -86,8 +86,8 @@ green.
 ## Device install
 
 - Device: Samsung Galaxy S20+ `SM-G986U1`, Android 13 (API 33), kernel
-  `4.19.113-27095354`, serial `R5CN102RCQZ`, user 0.
-- `adb -s R5CN102RCQZ install -r -t` of the build 39 candidate over installed
+  `4.19.113-27095354`, serial `<device-serial>`, user 0.
+- `adb -s <device-serial> install -r -t` of the build 39 candidate over installed
   build 38 (same debug signer `c5228023...`): **Success**.
 - Package state after install: versionCode 39, versionName 0.1, minSdk 31,
   targetSdk 37; `firstInstallTime` stayed `2026-12-19 23:03:41`;

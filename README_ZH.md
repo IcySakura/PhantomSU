@@ -1,5 +1,7 @@
 # PhantomSU
 
+> **⚠️ 警告：** 本仓库部分代码和文档由 AI 辅助编写，仅经过有限的人工审查。使用前请自行核验，风险自担。
+
 [English](README.md)
 
 PhantomSU 是面向特定 Samsung 设备的内核 root 管理器。当前版本包含 KernelSU-Next
@@ -13,6 +15,8 @@ PhantomSU 是面向特定 Samsung 设备的内核 root 管理器。当前版本�
 ## 当前状态
 
 **仅限内部测试。** 真机仍是 Galaxy S20+（SM-G986U1，Android 13，用户 0）上的构建 74，签名与本机调试密钥不同，不能原地升级。第 36 轮在主机上加入模块安装风险检测和 `ksud module risk` 开关；未在手机上安装或部署新构建。下表记录较早的验证结果。
+
+**S20+ YC1 载荷修复（2026-12-28）。** 内置 `libghostlock_s20.so` 已更新为 YC1 ashmem 偏移，g49 链脚本将 waiter 任务固定为 `init_task` 并关闭锁所有者伪造。本地调试构建 `PhantomSU-v0.1(75)-arm64-v8a-debug.apk` 在 2026-12-28 成功取得 uid 0 根证明；首次运行在 stage-b 发生 panic，重试成功。未发布正式 APK。
 
 | 项目 | 验证范围 |
 | --- | --- |

@@ -1,5 +1,7 @@
 # PhantomSU
 
+> **⚠️ Warning:** This repository is AI-assisted and has only undergone limited human review. Verify the code and documentation before use.
+
 [![Build PhantomSU APK](https://github.com/Ragnarok93/PhantomSU/actions/workflows/build.yml/badge.svg)](https://github.com/Ragnarok93/PhantomSU/actions/workflows/build.yml)
 
 A root manager in the shape of KernelSU-Next, for Samsung devices whose stock
@@ -21,6 +23,8 @@ drives the root service.
 
 **Internal test builds only.** The S20+ (SM-G986U1, Android 13, user 0) runs build 74 (`com.phantomsu.app`, versionCode 74, last update 2026-12-23 21:41:36). Local debug builds use a different key and cannot update it in place. Pass 36 adds the module install risk gate with host verification only; no new APK was installed and the rebuilt harness was not deployed. A debug-signed R8 test APK was built on the host (`build/app/outputs/apk/release/PhantomSU-v0.1(74)-arm64-v8a-release.apk`, 4,484,140 bytes, SHA-256 `d463e0e5…e5ea557`).
 
+**S20+ YC1 payload fix (2026-12-28).** The bundled `libghostlock_s20.so` now uses the YC1 ashmem offsets, and the g49 chain keeps the waiter task on `init_task` with the lock owner unset. A local debug build (`PhantomSU-v0.1(75)-arm64-v8a-debug.apk`, SHA-256 `81a31a002a6b050fd190106c9c5c2550a244507d4f2036820285779044546815`) armed the chain on 2026-12-28 and proved uid 0 (`A55_ROOT_PROOF uid=0 euid=0 gid=0`). The first run of that build panicked in stage-b; the retry succeeded. No release APK was published.
+
 | Area | What the evidence supports |
 | --- | --- |
 | Manager | [Pass 31](rootmgr/evidence/phantom/psu-rc-2026-12-21/FINDINGS-pass31.md) recorded 403 passing tests. [Pass 32](rootmgr/evidence/phantom/psu-rc-2026-12-21/FINDINGS-pass32.md) recorded 408 passing tests including five diagnostics privacy cases. Real biometric authentication, TalkBack, Recent Apps privacy and physical process loss are still open. |
@@ -36,7 +40,7 @@ See [known issues](KNOWN_ISSUES.md), [supported devices](SUPPORTED_DEVICES.md), 
 
 **Module install risk gate (pass 36).** `srmd` scans ZIP installs from the Manager and `ksud module install` with the bundled KernelSU-Next risk catalog (6 rules, 11 patterns): High/Extreme installs are blocked; Low/Medium installs pause for the Volume Down key within 5 seconds, otherwise they stop. `ksud module risk enable|disable|status` (compiled binary and `/data/adb/ksud` wrapper) controls the setting, which defaults to enabled. Limits: ASCII-only matching (no Unicode NFKC), bundled catalog only (no remote `risk.json` refresh), ZIP64/encrypted/unsupported compression/too many entries/oversize scans fail closed, directory installs are not scanned, and output is not streamed so the pause prompt appears only after the install call returns. Host tests pass; the path was not tried on the device. Of the six remaining KernelSU-Next gaps, this rule engine and Manager screen shortcuts are userspace-closable; `ksud profile`, `ksud sepolicy`, `ksud feature` and Android users 1+ need kernel or multi-user backend support. See [PARITY_MATRIX.md](docs/PARITY_MATRIX.md).
 
-**Jailbreak Mode module parity.** The uncommitted tree adds KernelSU-Next module behavior: `actionIcon` and `webuiIcon` are resolved inside the module directory for module cards, shortcut pinning and WebUI `moduleInfo()`; `updateJson` checks advertise newer releases, show release notes and install only after the shared package review; one metamodule may be installed at a time, the active metamodule's `metauninstall.sh` runs before a regular module is removed, and Zygisk installs keep `module.prop.orig`; `ksud module config` supports persistent/temporary values, `--stdin` and `--internal` with size and entry limits; 32-bit Zygisk preload uses the armv7 `libexecshim32.so`. Module WebUI JavaScript also gains `createShortcut()` and `fileOutputStream()`. Host checks pass; the new Manager UI was not installed or clicked on the device.
+**Jailbreak Mode module parity.** The `Release-Candidate` tree adds KernelSU-Next module behavior: `actionIcon` and `webuiIcon` are resolved inside the module directory for module cards, shortcut pinning and WebUI `moduleInfo()`; `updateJson` checks advertise newer releases, show release notes and install only after the shared package review; one metamodule may be installed at a time, the active metamodule's `metauninstall.sh` runs before a regular module is removed, and Zygisk installs keep `module.prop.orig`; `ksud module config` supports persistent/temporary values, `--stdin` and `--internal` with size and entry limits; 32-bit Zygisk preload uses the armv7 `libexecshim32.so`. Module WebUI JavaScript also gains `createShortcut()` and `fileOutputStream()`. Host checks pass; the new Manager UI was not installed or clicked on the device.
 
 ### Historical device results
 
@@ -118,8 +122,8 @@ printf 'sdk.dir=%s\nndk.dir=%s\n' "$ANDROID_HOME" "$ANDROID_HOME/ndk/27.2.124790
   commit count, so an uncommitted build keeps the previous code.
 - `:verifyS20Payload` runs before the APK is packaged and pins
   `app/src/main/jniLibs/arm64-v8a/libghostlock_s20.so` at sha256
-  `7bea6a61fd3bbbd0c75ee994661690952201ab7e89b0b703b115787578061a6e`
-  (g49 payload with the R5 AVC-node effective-permissive route).
+  `1f58ad94ecc7e7c349a18ad3b172a907d0061df7c7c4c0df342c826fe83059fe`
+  (g49 payload with YC1 ashmem offsets and the R5 AVC-node effective-permissive route).
   The file is committed; a different payload stops the build.
 - The g49 chain also needs `liba59_server.so`, `liba55_root_client.so`,
   `libperf_target.so` and `libhybrid_exp32.so` beside the pinned payload. Those

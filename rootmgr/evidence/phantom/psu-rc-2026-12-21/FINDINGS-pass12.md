@@ -7,12 +7,12 @@ tree was clean before these uncommitted device notes.
 ## Device and artifact
 
 - Device: Samsung Galaxy S20+ `SM-G986U1`, Android 13 (API 33), kernel
-  `4.19.113-27095354`, serial `R5CN102RCQZ`, user 0.
+  `4.19.113-27095354`, serial `<device-serial>`, user 0.
 - Installed artifact:
   `PhantomSU-v0.1(38)-arm64-v8a-release.apk`, 4,223,595 bytes, SHA-256
   `394d49388c1cddb9bac0433bf77785add9c6e978ab97cb3f19d79575ebc0d098`.
   Debug-signed optimized R8 release build (nonproduction).
-- Install command: `adb -s R5CN102RCQZ install -r -t <apk>` over installed
+- Install command: `adb -s <device-serial> install -r -t <apk>` over installed
   build 37 (debug signer `c5228023...`). Result: `Success`.
 - Package state after install: versionCode 38, versionName 0.1, minSdk 31,
   targetSdk 37, apkSigningVersion 2; `firstInstallTime` stayed

@@ -1,4 +1,4 @@
-Zygisk Next fresh start test — 2026-12-21, SM-G986U1 (R5CN102RCQZ)
+Zygisk Next fresh start test — 2026-12-21, SM-G986U1 (<device-serial>)
 Artifact srmd: 21679988ac162aa057d18937670d1620885504be4c70508cf19b9d61fb95af1b
 (Zygisk overlay-remount fix in srmd.c)
 

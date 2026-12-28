@@ -2,7 +2,7 @@
 
 Device: Samsung SM-G986U1, Android 13 (API 33), build
 TP1A.220624.014.G986U1UESCHXL1, kernel `4.19.113-27095354`, serial
-R5CN102RCQZ, Android user 0, display override 1080x2400, density 450.
+<device-serial>, Android user 0, display override 1080x2400, density 450.
 
 ## Decision
 

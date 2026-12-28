@@ -1,5 +1,12 @@
 # PhantomSU build checkpoint
 
+## YC1 S20+ payload fix (2026-12-28)
+
+- **Payload and profile:** `app/src/main/jniLibs/arm64-v8a/libghostlock_s20.so` was patched for YC1 ashmem offsets (SHA-256 `1f58ad94ecc7e7c349a18ad3b172a907d0061df7c7c4c0df342c826fe83059fe`). `:verifyS20Payload`, `app/src/main/assets/kernel_profiles/4.19.113-27095354.conf` and the README pin match this hash.
+- **Chain scripts:** `app/src/main/assets/gl/app_run_g49.sh` keeps the waiter task on `init_task` and defaults `IONSTACK_FOPS_LOCK_OWNER_MODE` to `none`; `g49_wrapper.sh` exports `GL_LOCK_OWNER_MODE=none`. The in-page fake task path was removed because the ownerless exit in `rt_mutex_adjust_prio_chain()` calls `wake_up_process()` on the waiter task and panicked in stage-b.
+- **Device result:** debug APK `PhantomSU-v0.1(75)-arm64-v8a-debug.apk` (SHA-256 `81a31a002a6b050fd190106c9c5c2550a244507d4f2036820285779044546815`) was installed locally on the SM-G986U1 (`4.19.113-27095354`). The first run panicked in stage-b (`rt_mutex_adjust_prio_chain+0x444`, fake lock owner `0x44b4000044778000`); a retry with the same build completed stage-a and stage-b, printed `A55_ROOT_PROOF uid=0 euid=0 gid=0 ... context=u:r:shell:s0`, reported `service_ready=1`, and kept the boot ID unchanged. No release APK was published.
+- **Limits:** jailbreak mode was not activated in this pass; app-facing `su` still requires the jailbreak overlay and an allow rule.
+
 ## Pass 32 · Internal test source and device baseline
 
 [Manager source 9e4d98b](https://github.com/Ragnarok93/PhantomSU/commit/9e4d98b98d93ab5428f6984e20147e47dafe5cfc) includes the diagnostics privacy change and the final label. [Pass 32 findings](rootmgr/evidence/phantom/psu-rc-2026-12-21/FINDINGS-pass32.md) record the GitHub results. The following documentation revision does not identify a new phone installation.
@@ -588,7 +595,7 @@ Installed APK: `build/app/outputs/apk/debug/PhantomSU-v0.1(3)-arm64-v8a-debug.ap
 sha256 `6b178524c4b93bd2bd59fcb267cf900ef2fe8dbd0f6efb4fff53fc23f2881186`
 (23,891,227 bytes, `com.phantomsu.app` v0.1 code 3, minSdk 31 / target 37, arm64-v8a)
 
-Installed with `adb install -r -t` on R5CN102RCQZ; the device's
+Installed with `adb install -r -t` on <device-serial>; the device's
 `/data/app/.../base.apk` digests to the same sha256. Transcripts:
 `rootmgr/evidence/phantom/phantomsu-latest-install.txt` (Superuser page) and
 `rootmgr/evidence/phantom/phantomsu-modules.txt` (module install/enable/disable/remove

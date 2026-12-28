@@ -31,6 +31,10 @@ target/
 /src/.codex/config.toml
 /ghostlock *
 phantom-build*.log
+*.tmp
+*.swp
+*~
+Thumbs.db
 
 # Prebuilt JNI payloads: built locally from the exploit tree / native sources,
 # never carried in git (their bytes are pinned by the profile's payload hash).

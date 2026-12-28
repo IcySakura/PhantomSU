@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased · YC1 S20+ payload fix (2026-12-28)
+
+- **Payload:** `libghostlock_s20.so` patched for YC1 ashmem offsets; profile and `:verifyS20Payload` pin updated to SHA-256 `1f58ad94…3059fe`.
+- **Chain:** `app_run_g49.sh` and `g49_wrapper.sh` keep the waiter task on `init_task` and leave the lock owner unset, removing the in-page fake task that panicked in stage-b `rt_mutex_adjust_prio_chain()`.
+- **Device result:** local debug APK `PhantomSU-v0.1(75)-arm64-v8a-debug.apk` (SHA-256 `81a31a00…4546815`) armed the chain and printed `A55_ROOT_PROOF uid=0 ...`; the first run panicked in stage-b and the retry succeeded. Not released.
+
 ## Unreleased · Pass 36 — module install risk gate and parity-gap assessment
 
 - **Parity-gap assessment:** of the six remaining KernelSU-Next gaps, the `ksud module risk` rule engine and Manager screen shortcuts are userspace-closable. `ksud profile` enforcement, `ksud sepolicy` live patching and `ksud feature` kernel flags need kernel UAPI or exec hooks; Android users 1+ needs multi-user backend/app support and the backend rejects `userId != 0`. Pass 36 implements the risk engine; screen shortcuts remain a userspace follow-up.

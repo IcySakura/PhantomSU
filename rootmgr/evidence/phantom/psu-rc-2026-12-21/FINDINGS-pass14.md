@@ -106,7 +106,7 @@ Patched APK:
 
 ## Device verification (SM-G986U1)
 
-Install with `adb -s R5CN102RCQZ install -r -t` over pre-fix build 45:
+Install with `adb -s <device-serial> install -r -t` over pre-fix build 45:
 **Success**. `versionCode=45`, `lastUpdateTime=2026-12-22 07:12:56`,
 `firstInstallTime` stayed `2026-12-19 23:03:41` (app data kept). Boot id
 `12de1927-70bf-4ac7-9369-fd68154417ac`, SELinux `Enforcing`, `srmd` PID

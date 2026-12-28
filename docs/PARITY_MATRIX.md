@@ -489,7 +489,7 @@ SM-G986U1; verification is limited to JVM unit tests, compilation and lint.
 ### Device verification — SM-G986U1 (2026-12-20)
 
 Environment observed:
-- Device `R5CN102RCQZ`: `SM-G986U1`, Android 13 (API 33), kernel
+- Device `<device-serial>`: `SM-G986U1`, Android 13 (API 33), kernel
   `4.19.113-27095354`, arm64-v8a, 1080×2400 `wm size` override, density 450,
   gesture navigation (`navigation_mode=2`), system font scale 1.3 (original
   device value; left unchanged).
