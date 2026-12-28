@@ -183,8 +183,8 @@ tasks.register("verifyS20Payload") {
         val digest = java.security.MessageDigest.getInstance("SHA-256")
             .digest(payload.readBytes())
             .joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
-        check(digest == "7bea6a61fd3bbbd0c75ee994661690952201ab7e89b0b703b115787578061a6e") {
-            "S20 payload hash $digest does not match the profile (7bea6a61fd3bbbd0c75ee994661690952201ab7e89b0b703b115787578061a6e)"
+        check(digest == "1f58ad94ecc7e7c349a18ad3b172a907d0061df7c7c4c0df342c826fe83059fe") {
+            "S20 payload hash $digest does not match the profile (1f58ad94ecc7e7c349a18ad3b172a907d0061df7c7c4c0df342c826fe83059fe)"
         }
     }
 }
