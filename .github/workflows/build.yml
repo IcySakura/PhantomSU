@@ -248,7 +248,7 @@ jobs:
       contents: write
     steps:
       - name: Download signed APK artifact
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@v8
         with:
           name: PhantomSU-arm64-v8a-release.apk
           path: release-apk
