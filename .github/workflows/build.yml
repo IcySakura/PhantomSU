@@ -21,6 +21,9 @@ concurrency:
   group: "${{ github.workflow }}-${{ github.ref }}"
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
   ONDK_VERSION: "r30.1"
 
@@ -28,6 +31,10 @@ jobs:
   build-apk:
     name: Build PhantomSU APK
     runs-on: ubuntu-latest
+    outputs:
+      release_signed: ${{ steps.signing.outputs.release_signed }}
+      version_code: ${{ steps.apk.outputs.version_code }}
+      version_name: ${{ steps.apk.outputs.version_name }}
     steps:
       - name: Reject release requests outside main
         if: inputs.require_release && github.ref != 'refs/heads/main'
@@ -194,6 +201,13 @@ jobs:
           grep -Fq "package: name='com.phantomsu.app'" "$RUNNER_TEMP/apk-badging.txt"
           grep -Fq "native-code: 'arm64-v8a'" "$RUNNER_TEMP/apk-badging.txt"
           grep -q '^launchable-activity:' "$RUNNER_TEMP/apk-badging.txt"
+          package_line=$(grep -m1 '^package:' "$RUNNER_TEMP/apk-badging.txt")
+          version_code=$(printf '%s\n' "$package_line" | sed -n "s/.* versionCode='\([0-9][0-9]*\)'.*/\1/p")
+          version_name=$(printf '%s\n' "$package_line" | sed -n "s/.* versionName='\([^']*\)'.*/\1/p")
+          [[ "$version_code" =~ ^[0-9]+$ ]] || { echo "::error::Could not read versionCode from APK badging"; exit 1; }
+          [[ -n "$version_name" ]] || { echo "::error::Could not read versionName from APK badging"; exit 1; }
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
+          echo "version_name=$version_name" >> "$GITHUB_OUTPUT"
           sha256sum "$apk"
           stat --format='APK size %s bytes' "$apk"
           if [[ "$RELEASE_SIGNED" == true ]]; then
@@ -217,4 +231,44 @@ jobs:
           path: ${{ steps.apk.outputs.name }}.apk
           if-no-files-found: error
           archive: false
+
+      - name: Warn when main build cannot publish an update
+        if: github.ref == 'refs/heads/main' && github.event_name == 'push' && steps.signing.outputs.release_signed != 'true'
+        run: |
+          echo "::warning::Release signing secrets are not configured. This main build uploaded a temporary test artifact and did not publish an in-app update release."
+          echo "Configure SIGNING_KEY, KEY_STORE_PASSWORD, ALIAS, KEY_PASSWORD and the RELEASE_CERT_SHA256 variable on this repository to publish main builds." >> "$GITHUB_STEP_SUMMARY"
+
+  publish-main:
+    name: Publish main update release
+    needs: build-apk
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && needs.build-apk.outputs.release_signed == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download signed APK artifact
+        uses: actions/download-artifact@v7
+        with:
+          name: PhantomSU-arm64-v8a-release.apk
+          path: release-apk
+
+      - name: Publish main update release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_CODE: ${{ needs.build-apk.outputs.version_code }}
+          VERSION_NAME: ${{ needs.build-apk.outputs.version_name }}
+        run: |
+          asset="PhantomSU-arm64-v8a-release.apk"
+          test -f "release-apk/$asset"
+          cp "release-apk/$asset" "$asset"
+          tag="v${VERSION_NAME}+${VERSION_CODE}"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release delete "$tag" -R "$GITHUB_REPOSITORY" --yes --cleanup-tag
+          fi
+          gh release create "$tag" "$asset" \
+            -R "$GITHUB_REPOSITORY" \
+            --target "${GITHUB_SHA}" \
+            --title "PhantomSU ${VERSION_NAME} (build ${VERSION_CODE})" \
+            --notes "Automated build from main commit ${GITHUB_SHA}. This release is the rolling main update channel; the in-app updater checks its PhantomSU-arm64-v8a-release.apk asset." \
+            --latest
 

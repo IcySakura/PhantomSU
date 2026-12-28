@@ -53,8 +53,8 @@ internal data class UpdateResult(
 )
 
 internal object UpdateChecker {
-    const val DEFAULT_URL = "https://api.github.com/repos/Ragnarok93/PhantomSU/releases/latest"
-    const val RELEASES_URL = "https://api.github.com/repos/Ragnarok93/PhantomSU/releases?per_page=20"
+    const val DEFAULT_URL = "https://api.github.com/repos/IcySakura/PhantomSU/releases/latest"
+    const val RELEASES_URL = "https://api.github.com/repos/IcySakura/PhantomSU/releases?per_page=20"
     private const val MAX_BYTES = 512 * 1024
     private val TAG_CODE = Regex("""(?i)^(.*?)(?:[+(](\d+)\)?)$""")
     private val JSON_RENDER = ConfigRenderOptions.concise().setJson(true)

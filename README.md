@@ -2,7 +2,7 @@
 
 > **⚠️ Warning:** This repository is AI-assisted and has only undergone limited human review. Verify the code and documentation before use.
 
-[![Build PhantomSU APK](https://github.com/Ragnarok93/PhantomSU/actions/workflows/build.yml/badge.svg)](https://github.com/Ragnarok93/PhantomSU/actions/workflows/build.yml)
+[![Build PhantomSU APK](https://github.com/IcySakura/PhantomSU/actions/workflows/build.yml/badge.svg)](https://github.com/IcySakura/PhantomSU/actions/workflows/build.yml)
 
 A root manager in the shape of KernelSU-Next, for Samsung devices whose stock
 kernel matches a GhostLock profile: a Superuser page with per-app grants, a
@@ -24,6 +24,8 @@ drives the root service.
 **Internal test builds only.** The S20+ (SM-G986U1, Android 13, user 0) runs build 74 (`com.phantomsu.app`, versionCode 74, last update 2026-12-23 21:41:36). Local debug builds use a different key and cannot update it in place. Pass 36 adds the module install risk gate with host verification only; no new APK was installed and the rebuilt harness was not deployed. A debug-signed R8 test APK was built on the host (`build/app/outputs/apk/release/PhantomSU-v0.1(74)-arm64-v8a-release.apk`, 4,484,140 bytes, SHA-256 `d463e0e5…e5ea557`).
 
 **S20+ YC1 payload fix (2026-12-28).** The bundled `libghostlock_s20.so` now uses the YC1 ashmem offsets, and the g49 chain keeps the waiter task on `init_task` with the lock owner unset. A local debug build (`PhantomSU-v0.1(75)-arm64-v8a-debug.apk`, SHA-256 `81a31a002a6b050fd190106c9c5c2550a244507d4f2036820285779044546815`) armed the chain on 2026-12-28 and proved uid 0 (`A55_ROOT_PROOF uid=0 euid=0 gid=0`). The first run of that build panicked in stage-b; the retry succeeded. No release APK was published.
+
+**Main update channel (2026-12-28).** Pushes to `main` that change code run `.github/workflows/build.yml`. When the release signing secrets are configured, the workflow publishes `PhantomSU-arm64-v8a-release.apk` in a GitHub Release tagged `v<versionName>+<versionCode>` and marks it latest. The Manager update check reads `https://api.github.com/repos/IcySakura/PhantomSU/releases/latest`. Without signing secrets, the workflow uploads only a temporary test artifact and publishes no update release.
 
 | Area | What the evidence supports |
 | --- | --- |
@@ -164,6 +166,13 @@ printf 'sdk.dir=%s\nndk.dir=%s\n' "$ANDROID_HOME" "$ANDROID_HOME/ndk/27.2.124790
 `.github/workflows/build.yml` builds `:app:assembleRelease` on every push to
 `main` that touches a non-markdown file, with JDK 21 and ONDK `r30.1`, verifies
 the APK with `apksigner`, and records the signer SHA-256 in the run summary.
+When the release signing secrets are configured, a main push also publishes the
+signed APK as `PhantomSU-arm64-v8a-release.apk` in a GitHub Release tagged
+`v<versionName>+<versionCode>` and marks it latest. The Manager update check
+reads `https://api.github.com/repos/IcySakura/PhantomSU/releases/latest` and
+accepts only that canonical asset with a valid SHA-256 digest and matching
+signer. Without signing secrets, a main push uploads only a temporary
+`PhantomSU-test-<run>-<attempt>.apk` artifact and publishes no update release.
 `.github/workflows/manager-checks.yml` is a non-release workflow for
 `Release-Candidate` and PRs to it: it verifies the checked-in SRM checksums, runs
 `make -C srm test-c`, `:app:testDebugUnitTest`, `:app:lintDebug` and
@@ -179,12 +188,14 @@ Pull requests and unconfigured pushes produce a temporary
 one another. Keep the original signing key backed up privately.
 
 For production updates, configure the four Actions secrets `SIGNING_KEY`
-(base64 keystore), `KEY_STORE_PASSWORD`, `ALIAS`, and `KEY_PASSWORD`.
-Set the Actions variable `RELEASE_CERT_SHA256` to the SHA-256 fingerprint of
-the original trusted signing certificate. Both the keystore and the final APK
-must match this fingerprint before publication as `PhantomSU-arm64-v8a-release.apk`.
-Manual runs require release credentials by default and must use main for
-release signing. A new key cannot restore compatibility with an old signer.
+(base64 keystore), `KEY_STORE_PASSWORD`, `ALIAS`, and `KEY_PASSWORD` on the
+`IcySakura/PhantomSU` fork. Set the Actions variable `RELEASE_CERT_SHA256` to
+the SHA-256 fingerprint of the trusted signing certificate. Both the keystore
+and the final APK must match this fingerprint before publication as
+`PhantomSU-arm64-v8a-release.apk`. Manual runs require release credentials by
+default and must use main for release signing. A new key cannot restore
+compatibility with an old signer; to update an existing install in place, use
+the keystore that signed that install.
 
 ## Install and use
 

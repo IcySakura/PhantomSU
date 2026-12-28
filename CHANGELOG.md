@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased · Main auto-build and fork update channel (2026-12-28)
+
+- **Main workflow:** `.github/workflows/build.yml` now publishes signed `main` builds to a GitHub Release tagged `v<versionName>+<versionCode>` (marked latest) from a separate `contents: write` publish job. Unsigned `main` builds upload only a temporary test artifact and show a warning.
+- **In-app updater:** `UpdateChecker` now checks `https://api.github.com/repos/IcySakura/PhantomSU/releases/latest` and the fork release list. The About update screen uses that channel; download and install still need explicit user confirmation.
+
 ## Unreleased · YC1 S20+ payload fix (2026-12-28)
 
 - **Payload:** `libghostlock_s20.so` patched for YC1 ashmem offsets; profile and `:verifyS20Payload` pin updated to SHA-256 `1f58ad94…3059fe`.

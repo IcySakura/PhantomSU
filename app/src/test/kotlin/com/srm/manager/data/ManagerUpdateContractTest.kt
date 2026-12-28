@@ -60,6 +60,14 @@ class ManagerUpdateContractTest {
         assertTrue(workflow.contains(PRODUCTION_APK_NAME))
         assertTrue(workflow.contains("PhantomSU-test-"))
         assertFalse(workflow.contains("name=PhantomSU-release"))
+        assertTrue(workflow.contains("contents: write"))
+        assertTrue(workflow.contains("gh release create"))
+    }
+
+    @Test
+    fun updateChannelPointsToForkReleases() {
+        assertEquals("https://api.github.com/repos/IcySakura/PhantomSU/releases/latest", UpdateChecker.DEFAULT_URL)
+        assertEquals("https://api.github.com/repos/IcySakura/PhantomSU/releases?per_page=20", UpdateChecker.RELEASES_URL)
     }
 
     @Test

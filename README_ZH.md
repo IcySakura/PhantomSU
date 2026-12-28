@@ -18,6 +18,8 @@ PhantomSU 是面向特定 Samsung 设备的内核 root 管理器。当前版本�
 
 **S20+ YC1 载荷修复（2026-12-28）。** 内置 `libghostlock_s20.so` 已更新为 YC1 ashmem 偏移，g49 链脚本将 waiter 任务固定为 `init_task` 并关闭锁所有者伪造。本地调试构建 `PhantomSU-v0.1(75)-arm64-v8a-debug.apk` 在 2026-12-28 成功取得 uid 0 根证明；首次运行在 stage-b 发生 panic，重试成功。未发布正式 APK。
 
+**主分支更新通道（2026-12-28）。** `main` 分支在代码更新时运行 `.github/workflows/build.yml`。配置发布签名密钥后，工作流会把 `PhantomSU-arm64-v8a-release.apk` 发布到标记为最新的 GitHub Release，标签为 `v<versionName>+<versionCode>`。管理器的更新检查地址为 `https://api.github.com/repos/IcySakura/PhantomSU/releases/latest`。未配置签名密钥时，工作流只上传临时测试产物，不发布更新版本。
+
 | 项目 | 验证范围 |
 | --- | --- |
 | 管理器 | [第 31 轮](rootmgr/evidence/phantom/psu-rc-2026-12-21/FINDINGS-pass31.md)通过 403 项测试。[第 32 轮](rootmgr/evidence/phantom/psu-rc-2026-12-21/FINDINGS-pass32.md)通过 408 项测试，其中包括 5 项诊断隐私测试。真机生物识别、TalkBack、最近任务隐私保护及进程终止后的恢复仍待验证。 |
