@@ -88,6 +88,14 @@ class HarnessDeployer(
 ) : HarnessInstaller {
     private val mutex = Mutex()
 
+    /** Packaged assets are immutable for the life of the process; verify them once. */
+    private class VerifiedHarness(
+        val manifestText: String,
+        val manifest: HarnessManifest,
+        val files: Map<String, ByteArray>,
+    )
+    private var verifiedHarness: VerifiedHarness? = null
+
     override suspend fun ensureDeployed(gateway: SrmGateway): CommandResult = withContext(Dispatchers.IO) {
         // Rotation, refreshes and retry taps can overlap. Serialize them so only
         // one staging/swap transaction runs at a time.
@@ -103,23 +111,34 @@ class HarnessDeployer(
             }
             return CommandResult(69, "", message)
         }
-        val manifestText = source.open(MANIFEST_NAME)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
-            ?: return failure("packaged harness manifest is missing", VERIFICATION_EXIT)
-        val manifest = HarnessManifest.parse(manifestText)
-            ?: return failure("packaged harness manifest is invalid", VERIFICATION_EXIT)
-        val payloads = LinkedHashMap<String, ByteArray>()
-        for (name in manifest.files) {
-            val bytes = source.open(name)?.use { it.readBytes() }
-                ?: return failure("packaged harness file is missing: $name", VERIFICATION_EXIT)
-            val actual = sha256(bytes)
-            if (!actual.equals(manifest.hashes[name], ignoreCase = true)) {
-                return failure("packaged harness file $name failed its manifest hash check", VERIFICATION_EXIT)
+        val cached = verifiedHarness
+        val manifestText: String
+        val manifest: HarnessManifest
+        val payloads: LinkedHashMap<String, ByteArray>
+        if (cached != null) {
+            manifestText = cached.manifestText
+            manifest = cached.manifest
+            payloads = LinkedHashMap(cached.files)
+        } else {
+            manifestText = source.open(MANIFEST_NAME)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: return failure("packaged harness manifest is missing", VERIFICATION_EXIT)
+            manifest = HarnessManifest.parse(manifestText)
+                ?: return failure("packaged harness manifest is invalid", VERIFICATION_EXIT)
+            payloads = LinkedHashMap()
+            for (name in manifest.files) {
+                val bytes = source.open(name)?.use { it.readBytes() }
+                    ?: return failure("packaged harness file is missing: $name", VERIFICATION_EXIT)
+                val actual = sha256(bytes)
+                if (!actual.equals(manifest.hashes[name], ignoreCase = true)) {
+                    return failure("packaged harness file $name failed its manifest hash check", VERIFICATION_EXIT)
+                }
+                payloads[name] = bytes
             }
-            payloads[name] = bytes
-        }
-        val missing = REQUIRED_FILES.filterNot { it in payloads }
-        if (missing.isNotEmpty()) {
-            return failure("packaged harness is incomplete: missing ${missing.joinToString(", ")}", VERIFICATION_EXIT)
+            val missing = REQUIRED_FILES.filterNot { it in payloads }
+            if (missing.isNotEmpty()) {
+                return failure("packaged harness is incomplete: missing ${missing.joinToString(", ")}", VERIFICATION_EXIT)
+            }
+            verifiedHarness = VerifiedHarness(manifestText, manifest, payloads.toMap())
         }
 
         val installed = gateway.shell("cat ${quote("$installDir/$MANIFEST_NAME")} 2>/dev/null")

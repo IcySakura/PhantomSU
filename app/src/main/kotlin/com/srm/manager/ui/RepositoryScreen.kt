@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.unit.dp
 import com.ghostlock.app.R
 import com.ghostlock.app.ui.PhantomGroup
@@ -153,7 +154,7 @@ internal fun RepositoryScreen(controller: ManagerController, modifier: Modifier 
     val store = remember(context) { CatalogStore(context) }
     val downloader = remember(appContext) { RepositoryDownloader() }
     LaunchedEffect(controller) { controller.refresh() }
-    val managerState by controller.state.collectAsState()
+    val managerState by controller.state.collectAsStateWithLifecycle()
     var sources by remember(store) { mutableStateOf(store.sources) }
     var sort by remember(store) { mutableStateOf(store.sort) }
     var managing by rememberSaveable { mutableStateOf(false) }

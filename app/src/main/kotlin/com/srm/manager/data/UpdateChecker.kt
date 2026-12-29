@@ -4,7 +4,6 @@ import com.typesafe.config.Config
 import com.typesafe.config.ConfigException
 import com.typesafe.config.ConfigFactory
 import com.typesafe.config.ConfigParseOptions
-import com.typesafe.config.ConfigRenderOptions
 import com.typesafe.config.ConfigSyntax
 import com.typesafe.config.ConfigValueType
 import java.io.ByteArrayOutputStream
@@ -57,7 +56,7 @@ internal object UpdateChecker {
     const val RELEASES_URL = "https://api.github.com/repos/IcySakura/PhantomSU/releases?per_page=20"
     private const val MAX_BYTES = 512 * 1024
     private val TAG_CODE = Regex("""(?i)^(.*?)(?:[+(](\d+)\)?)$""")
-    private val JSON_RENDER = ConfigRenderOptions.concise().setJson(true)
+    private val SIGNER_SHA256 = Regex("[0-9a-fA-F]{64}")
 
     internal fun parseReleaseVersion(rawTag: String): Pair<String, Long?> {
         val trimmed = rawTag.trim().removePrefix("v").removePrefix("V")
@@ -132,9 +131,13 @@ internal object UpdateChecker {
                 root.hasPath("releases") && root.getValue("releases").valueType() == ConfigValueType.LIST
             }.getOrDefault(false)
         ) {
-            val releases = root.getList("releases")
+            val releases = try {
+                root.getConfigList("releases")
+            } catch (_: ConfigException) {
+                throw IllegalArgumentException("Invalid release metadata.")
+            }
             require(releases.size <= 50) { "Release list is too large." }
-            return releases.map { item -> parseReleaseObject(ConfigFactory.parseString(item.render(JSON_RENDER), ConfigParseOptions.defaults().setSyntax(ConfigSyntax.JSON)).resolve()) }
+            return releases.map(::parseReleaseObject)
         }
         return listOf(parseReleaseObject(root))
     }
@@ -278,9 +281,8 @@ internal object UpdateChecker {
         candidateVersionCode: Int,
         candidateSignerSha256: String,
     ): Boolean {
-        val signer = Regex("[0-9a-fA-F]{64}")
         return candidateVersionCode > currentVersionCode &&
-            signer.matches(currentSignerSha256) && signer.matches(candidateSignerSha256) &&
+            SIGNER_SHA256.matches(currentSignerSha256) && SIGNER_SHA256.matches(candidateSignerSha256) &&
             currentSignerSha256.equals(candidateSignerSha256, ignoreCase = true)
     }
 

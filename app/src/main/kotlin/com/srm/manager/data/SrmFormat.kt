@@ -115,6 +115,22 @@ data class AuditEntry(
 data class AccessRequest(val uid: Int, val pkg: String, val lastSeen: String)
 
 object SrmFormat {
+    private val MODULE_INFO_ID = Regex("""(?:^|\s)id=""")
+    private val MODULE_INFO_FIELD = Regex("""(?:^|\s)([A-Za-z_][A-Za-z0-9_]*)=([^\s]*)""")
+    private val MODULE_FLAGS = setOf("metamodule", "action", "webroot", "zygisk", "zygisk-legacy")
+    private val PROBE_FIELD = Regex("""mounted=(-?\d+)\s+skipped=(-?\d+)\s+ok=(-?\d+)\s*why=(.*)""")
+    private val DIAG_FIELD = Regex("""([A-Za-z_]+)=([^\s]+)""")
+    private val WHITESPACE = Regex("""\s+""")
+    private val WANT_SECONDS = Regex("""^(\d+)s$""")
+    private val AUDIT_LINE = Regex("""^(\S+)\s+uid=(\d+)\s+pid=(-?\d+)\s+op=(\S+)\s+decision=(\S+)\s*(.*)$""")
+    private val PING_UID = Regex("""(?:^|\s)uid=(\d+)""")
+    private val SESSION_PROBE_FIELD = Regex("""(?:^|\s)([A-Za-z0-9_]+)=(\S+)""")
+    private val KEY_VALUE_KEY = Regex("""(?:^|\s)([A-Za-z0-9_]+)=""")
+    private val JAILBREAK_FIELD = Regex("""(?:^|\s)([A-Za-z0-9_]+)=(\S+)""")
+    private val SOFT_RESTART_FIELD = Regex("""(?:^|\s)([A-Za-z_]+)=(\S*)""")
+    private val SOFT_RESTART_ERROR = Regex("""(?:^|\s)error=(.*?)(?=\s+scope=\S+|$)""")
+    private val BPF_DIAG_FIELD = Regex("""(?:^|\s)([A-Za-z_]+)=(\S+)""")
+    private val MODULE_NAME_JSON = Regex(""""name"\s*:\s*"([^"]+)"""")
 
     /** srm prints one reply block: "OK <detail>" or "ERR <detail>". */
     fun parseReply(stdout: String): Pair<Boolean, String> {
@@ -145,7 +161,7 @@ object SrmFormat {
         if (parts.size < 3) return@mapNotNull null
         val flags = mutableSetOf<String>()
         var end = parts.size
-        while (end > 3 && parts[end - 1] in setOf("metamodule", "action", "webroot", "zygisk", "zygisk-legacy")) {
+        while (end > 3 && parts[end - 1] in MODULE_FLAGS) {
             flags.add(parts[--end])
         }
         val rawVersion = parts.subList(2, end).joinToString(":")
@@ -176,10 +192,10 @@ object SrmFormat {
         // `srm` strips the OK prefix before printing, while raw daemon replies
         // and test fixtures keep it; accept both forms.
         val line = lines.firstOrNull { it.startsWith("OK") }
-            ?: lines.firstOrNull { Regex("""(?:^|\s)id=""").containsMatchIn(it) }
+            ?: lines.firstOrNull { MODULE_INFO_ID.containsMatchIn(it) }
             ?: return null
         val body = line.removePrefix("OK").trim()
-        val fields = Regex("""(?:^|\s)([A-Za-z_][A-Za-z0-9_]*)=([^\s]*)""").findAll(body)
+        val fields = MODULE_INFO_FIELD.findAll(body)
             .associate { it.groupValues[1] to it.groupValues[2] }
         val id = fields["id"].orEmpty()
         if (id.isEmpty()) return null
@@ -214,8 +230,7 @@ object SrmFormat {
     }
 
     fun parseProbe(text: String): ProbeResult? {
-        val m = Regex("""mounted=(-?\d+)\s+skipped=(-?\d+)\s+ok=(-?\d+)\s*why=(.*)""")
-            .find(text.trim()) ?: return null
+        val m = PROBE_FIELD.find(text.trim()) ?: return null
         return ProbeResult(
             mounted = m.groupValues[1].toIntOrNull() ?: 0,
             skipped = m.groupValues[2].toIntOrNull() ?: 0,
@@ -225,7 +240,7 @@ object SrmFormat {
     }
 
     fun parseDiag(text: String): DiagInfo? {
-        val fields = Regex("""([A-Za-z_]+)=([^\s]+)""").findAll(text)
+        val fields = DIAG_FIELD.findAll(text)
             .associate { it.groupValues[1] to it.groupValues[2] }
         if (fields.isEmpty()) return null
         return DiagInfo(
@@ -238,7 +253,7 @@ object SrmFormat {
     }
 
     fun parsePolicy(text: String): List<PolicyRule> = text.lineSequence().mapNotNull { raw ->
-        val parts = raw.trim().split(Regex("""\s+"""))
+        val parts = raw.trim().split(WHITESPACE)
         if (parts.size < 5 || parts[0] != "uid" || parts[2] != "pkg") return@mapNotNull null
         val uid = parts[1].toIntOrNull() ?: return@mapNotNull null
         val allow = parts[4] == "allow"
@@ -266,7 +281,7 @@ object SrmFormat {
         if (w.isEmpty()) return "always"
         if (w == "once") return "one use"
         if (w == "permanent") return "always"
-        val seconds = Regex("""^(\d+)s$""").find(w)?.groupValues?.get(1)?.toLongOrNull()
+        val seconds = WANT_SECONDS.find(w)?.groupValues?.get(1)?.toLongOrNull()
             ?: return w
         return secondsLabel(seconds)
     }
@@ -280,9 +295,8 @@ object SrmFormat {
     }
 
     fun parseAudit(text: String): List<AuditEntry> {
-        val re = Regex("""^(\S+)\s+uid=(\d+)\s+pid=(-?\d+)\s+op=(\S+)\s+decision=(\S+)\s*(.*)$""")
         return text.lineSequence().mapNotNull { line ->
-            val m = re.find(line.trim()) ?: return@mapNotNull null
+            val m = AUDIT_LINE.find(line.trim()) ?: return@mapNotNull null
             AuditEntry(
                 timestamp = m.groupValues[1],
                 uid = m.groupValues[2].toIntOrNull() ?: -1,
@@ -317,7 +331,7 @@ object SrmFormat {
 
     /** `srm ping` answers `pong uid=2000 sessions=0`; that uid is the caller's. */
     fun pingUid(text: String): Int =
-        Regex("(?:^|\\s)uid=(\\d+)").find(text.trim())?.groupValues?.get(1)?.toIntOrNull() ?: -1
+        PING_UID.find(text.trim())?.groupValues?.get(1)?.toIntOrNull() ?: -1
 
     /**
      * `gateway.sh session` -> `live=1 pid=123 client_uid=0 srm_uid=2000 reason=defex`.
@@ -326,8 +340,9 @@ object SrmFormat {
      */
     fun parseSessionProbe(text: String): SessionProbe {
         val t = text.trim()
-        fun field(key: String): String? =
-            Regex("(?:^|\\s)" + Regex.escape(key) + "=(\\S+)").find(t)?.groupValues?.get(1)
+        val fields = SESSION_PROBE_FIELD.findAll(t)
+            .associate { it.groupValues[1] to it.groupValues[2] }
+        fun field(key: String): String? = fields[key]
         return SessionProbe(
             live = field("live") == "1",
             pid = field("pid") ?: "",
@@ -356,11 +371,10 @@ object SrmFormat {
      */
     private fun keyValues(text: String): Map<String, String> {
         val out = LinkedHashMap<String, String>()
-        val keyRe = Regex("""(?:^|\s)([A-Za-z0-9_]+)=""")
         for (raw in text.lineSequence()) {
             val line = raw.trim()
             if (line.isEmpty() || line.startsWith("#")) continue
-            val matches = keyRe.findAll(line).toList()
+            val matches = KEY_VALUE_KEY.findAll(line).toList()
             if (matches.isEmpty()) continue
             for ((index, match) in matches.withIndex()) {
                 val end = if (index + 1 < matches.size) matches[index + 1].range.first else line.length
@@ -401,7 +415,7 @@ object SrmFormat {
     fun parseJailbreak(text: String): JailbreakState? {
         val t = text.trim()
         if (t.isEmpty()) return null
-        val fields = Regex("""(?:^|\s)([A-Za-z0-9_]+)=(\S+)""").findAll(t)
+        val fields = JAILBREAK_FIELD.findAll(t)
             .associate { it.groupValues[1] to it.groupValues[2] }
         if (!fields.containsKey("zygote_pid") && !fields.containsKey("adb_root")) return null
         fun value(key: String): String = fields[key]?.takeUnless { it == "-" } ?: ""
@@ -454,11 +468,11 @@ object SrmFormat {
     fun parseSoftRestartStatus(text: String): SoftRestartStatus? {
         val t = text.trim().lineSequence().firstOrNull()?.trim().orEmpty()
         if (t.isEmpty()) return null
-        val fields = Regex("""(?:^|\s)([A-Za-z_]+)=(\S*)""").findAll(t)
+        val fields = SOFT_RESTART_FIELD.findAll(t)
             .associate { it.groupValues[1] to it.groupValues[2] }
         val state = fields["state"]?.takeIf { it.isNotEmpty() } ?: return null
         val detail = t.substringAfter(" detail=", "").trim()
-        val errorRaw = Regex("""(?:^|\s)error=(.*?)(?=\s+scope=\S+|$)""").find(t)
+        val errorRaw = SOFT_RESTART_ERROR.find(t)
             ?.groupValues?.get(1)?.trim().orEmpty()
         val error = if (errorRaw == "-" || errorRaw == "none") "" else errorRaw
         fun value(key: String): String = fields[key]?.takeUnless { it == "-" || it == "none" } ?: ""
@@ -481,7 +495,7 @@ object SrmFormat {
     fun parseBpfDiag(text: String): BpfDiagState? {
         val t = text.trim()
         if (t.isEmpty()) return null
-        val fields = Regex("""(?:^|\s)([A-Za-z_]+)=(\S+)""").findAll(t)
+        val fields = BPF_DIAG_FIELD.findAll(t)
             .associate { it.groupValues[1] to it.groupValues[2] }
         if (!fields.containsKey("state") && !fields.containsKey("helper")) return null
         fun value(key: String): String = fields[key]?.takeUnless { it == "-" } ?: ""
@@ -603,7 +617,7 @@ object SrmFormat {
         if (fields.keys.none { it in statusKeys }) return null
         fun value(key: String): String = fields[key]?.takeUnless { it == "-" } ?: ""
         val modules = value("modules_list").ifEmpty { value("modules") }
-        val names = Regex("\"name\"\\s*:\\s*\"([^\"]+)\"").findAll(modules)
+        val names = MODULE_NAME_JSON.findAll(modules)
             .map { it.groupValues[1] }.toList()
         return ZygiskStatus(
             available = true,

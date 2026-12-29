@@ -14,6 +14,7 @@ import kotlinx.coroutines.withContext
 internal const val MAX_MODULE_ZIP_BYTES = 128L * 1024 * 1024
 /** Multiple of 3 so each intermediate base64 chunk has no padding. */
 internal const val ZIP_UPLOAD_CHUNK_BYTES = 384 * 1024
+private val SESSION_ID_PATTERN = Regex("""session=(\d+)""")
 
 /**
  * Reads state and performs actions by running the existing `srm` client.
@@ -264,7 +265,7 @@ class ManagerRepository(
 
     suspend fun openSession(pkg: String): Pair<Long?, CommandResult> {
         val result = gateway.srm(null, "open", pkg)
-        val id = Regex("""session=(\d+)""").find(result.stdout)?.groupValues?.get(1)?.toLongOrNull()
+        val id = SESSION_ID_PATTERN.find(result.stdout)?.groupValues?.get(1)?.toLongOrNull()
         return id.takeIf { result.exit == 0 } to result
     }
 

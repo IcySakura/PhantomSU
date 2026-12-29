@@ -91,7 +91,6 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -185,6 +184,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 
@@ -294,7 +294,7 @@ private fun localPackageErrorRes(error: LocalPackageError): Int = when (error) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ManagerApp(controller: ManagerController, embedded: Boolean = false) {
-    val state by controller.state.collectAsState()
+    val state by controller.state.collectAsStateWithLifecycle()
     UpdateLaunchEffect()
     val recoveryContext = LocalContext.current
     LaunchedEffect(recoveryContext) {
@@ -879,7 +879,6 @@ private fun dispatchConsent(
 private fun SuperuserScreen(state: UiState, controller: ManagerController) {
     val snapshot = state.snapshot
     val context = LocalContext.current
-    val resources = LocalResources.current
 
     ServiceBanner(snapshot) { controller.refresh() }
     Text(
@@ -2656,7 +2655,6 @@ private fun DiagnosticsScreen(state: UiState, controller: ManagerController) {
 @Composable
 private fun UpdateLaunchEffect() {
     val context = LocalContext.current
-    val resources = LocalResources.current
 
     val prefs = remember(context) { com.srm.manager.data.UpdatePreferences(context) }
     LaunchedEffect(prefs) {

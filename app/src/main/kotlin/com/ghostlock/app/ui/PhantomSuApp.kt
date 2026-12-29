@@ -55,6 +55,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ghostlock.app.R
 import com.ghostlock.app.data.AppearancePreferences
 import com.ghostlock.app.data.ManagerLockPreferences
@@ -102,7 +103,7 @@ private val primaryPages = listOf(
     Triple(PhantomPage.Settings, R.string.mgr_host_page_settings, Icons.Outlined.Settings),
 )
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PhantomSuApp(
     state: GhostlockUiState,
@@ -124,8 +125,8 @@ fun PhantomSuApp(
             ),
         )
     }
-    val managerState by managerController.state.collectAsState()
-    val appearanceRevision by AppearancePreferences.revision.collectAsState()
+    val managerState by managerController.state.collectAsStateWithLifecycle()
+    val appearanceRevision by AppearancePreferences.revision.collectAsStateWithLifecycle()
     val managerSessionActive = managerState.snapshot.sessionLive && !managerState.snapshot.serviceDown
     var dynamicColors by remember(appearance, appearanceRevision) { mutableStateOf(appearance.dynamicColors) }
     var blackBackground by remember(appearance, appearanceRevision) { mutableStateOf(appearance.blackBackground) }
@@ -249,7 +250,10 @@ fun PhantomSuApp(
                                 PhantomPage.Templates -> TemplateSettingsScreen()
                                 PhantomPage.Settings -> {
                                     PhantomGroup(stringResource(R.string.mgr_host_settings_appearance)) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
                                             listOf(
                                                 "system" to R.string.mgr_host_theme_system,
                                                 "light" to R.string.mgr_host_theme_light,
@@ -279,7 +283,10 @@ fun PhantomSuApp(
                                         }
                                     }
                                     PhantomGroup(stringResource(R.string.mgr_host_language)) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
                                             listOf(
                                                 "system" to R.string.mgr_host_theme_system,
                                                 "en" to R.string.mgr_host_language_english,
@@ -303,7 +310,10 @@ fun PhantomSuApp(
                                         }
                                     }
                                     PhantomGroup(stringResource(R.string.mgr_host_navigation)) {
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
                                             listOf(
                                                 "floating" to R.string.mgr_host_nav_floating,
                                                 "standard" to R.string.mgr_host_nav_standard,
@@ -338,7 +348,10 @@ fun PhantomSuApp(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                         if (lockEnabled) {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            FlowRow(
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                            ) {
                                                 listOf(
                                                     0 to R.string.mgr_host_immediately,
                                                     60 to R.string.mgr_host_1_minute,
@@ -383,7 +396,10 @@ fun PhantomSuApp(
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
-                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        FlowRow(
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                        ) {
                                             listOf(
                                                 7 to R.string.mgr_host_days_7,
                                                 30 to R.string.mgr_host_days_30,
@@ -470,7 +486,7 @@ fun PhantomSuApp(
                         onboardingPrefs.edit()
                             .putBoolean(ONBOARDING_SEEN_KEY, true)
                             .putInt(ONBOARDING_VERSION_KEY, ONBOARDING_VERSION)
-                            .commit()
+                            .apply()
                         showOnboarding = false
                     }) { Text(stringResource(R.string.mgr_host_onboarding_accept)) }
                 },
@@ -756,7 +772,7 @@ private fun shizukuLine(state: GhostlockUiState): String = stringResource(
 internal fun PhantomSuTheme(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val appearance = remember(context) { AppearancePreferences(context) }
-    val revision by AppearancePreferences.revision.collectAsState()
+    val revision by AppearancePreferences.revision.collectAsStateWithLifecycle()
     PhantomSuTheme(
         remember(appearance, revision) { appearance.dynamicColors },
         remember(appearance, revision) { appearance.blackBackground },
