@@ -321,7 +321,6 @@ fun ManagerApp(controller: ManagerController, embedded: Boolean = false) {
         return
     }
     if (hostPage != null) {
-        LaunchedEffect(hostPage) { controller.refresh() }
         ManagerFeedback(state, controller)
         when (hostPage) {
             PhantomPage.Home -> ManagerOverview(state, controller)
@@ -337,11 +336,10 @@ fun ManagerApp(controller: ManagerController, embedded: Boolean = false) {
     var page by rememberSaveable { mutableStateOf(Page.Superuser) }
     val pageScroll = rememberScrollState()
 
-    // Re-query when a page is opened so a service that stopped while another page
-    // was on screen cannot leave stale data (or hide the down banner) here.
+    // Refresh is an explicit user action. Opening a page or the app must not
+    // run gateway commands or try to start the root service on its own.
     LaunchedEffect(page) {
         pageScroll.scrollTo(0)
-        controller.refresh()
     }
 
     Scaffold(
@@ -460,6 +458,7 @@ private fun ManagerOverview(state: UiState, controller: ManagerController) {
         shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(when {
+                !snapshot.checked -> stringResource(R.string.mgr_service_unchecked_headline)
                 snapshot.serviceDown -> serviceHeadline(snapshot.service)
                 live -> stringResource(R.string.mgr_overview_active)
                 else -> stringResource(R.string.mgr_overview_inactive)
@@ -471,6 +470,7 @@ private fun ManagerOverview(state: UiState, controller: ManagerController) {
             val requests = pluralStringResource(R.plurals.pending_requests, pending, pending)
             Text(
                 when {
+                    !snapshot.checked -> stringResource(R.string.mgr_service_unchecked_detail)
                     snapshot.serviceDown -> serviceDetail(snapshot.service, snapshot.serviceDetail)
                     live && managerSessions > 0 -> stringResource(
                         R.string.mgr_overview_pending_sessions,
@@ -532,7 +532,7 @@ private fun ManagerOverview(state: UiState, controller: ManagerController) {
         InfoRow(stringResource(R.string.mgr_overview_kernel), snapshot.kernel.release ?: stringResource(R.string.mgr_overview_unavailable))
         ProviderStatus(snapshot)
         TextButton(onClick = { controller.refresh() }, enabled = !state.busy) {
-            Text(stringResource(R.string.mgr_overview_refresh_status))
+            Text(stringResource(if (snapshot.checked) R.string.mgr_overview_refresh_status else R.string.mgr_action_check_status))
         }
     }
 }
@@ -784,7 +784,9 @@ private fun ServiceBanner(snapshot: ManagerSnapshot, onRetry: () -> Unit) {
     val resources = LocalResources.current
 
     val appearance = remember(context) { AppearancePreferences(context) }
-    if (!snapshot.serviceDown || !appearance.bannersEnabled) return
+    if (!appearance.bannersEnabled) return
+    if (snapshot.checked && !snapshot.serviceDown) return
+    val unchecked = !snapshot.checked
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
@@ -792,18 +794,22 @@ private fun ServiceBanner(snapshot: ManagerSnapshot, onRetry: () -> Unit) {
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(
-                serviceHeadline(snapshot.service),
+                if (unchecked) stringResource(R.string.mgr_service_unchecked_headline)
+                else serviceHeadline(snapshot.service),
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.error,
+                color = if (unchecked) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.error,
             )
             Spacer(Modifier.height(6.dp))
             Text(
-                serviceDetail(snapshot.service, snapshot.serviceDetail),
+                if (unchecked) stringResource(R.string.mgr_service_unchecked_detail)
+                else serviceDetail(snapshot.service, snapshot.serviceDetail),
                 fontSize = 13.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(10.dp))
-            Button(onClick = onRetry) { Text(stringResource(R.string.mgr_action_retry)) }
+            Button(onClick = onRetry) {
+                Text(stringResource(if (unchecked) R.string.mgr_action_check_status else R.string.mgr_action_retry))
+            }
         }
     }
     Spacer(Modifier.height(12.dp))
@@ -908,7 +914,9 @@ private fun SuperuserScreen(state: UiState, controller: ManagerController) {
     if (picking) AppPicker(state, controller) { picking = false }
 
     SectionCard(stringResource(R.string.mgr_superuser_pending)) {
-        if (snapshot.serviceDown) {
+        if (!snapshot.checked) {
+            Text(stringResource(R.string.mgr_service_unchecked_detail), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else if (snapshot.serviceDown) {
             Text(stringResource(R.string.mgr_superuser_no_live), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (snapshot.requests.isEmpty()) {
             Text(

@@ -86,6 +86,7 @@
     <string name="mgr_host_run_interrupted">Run interrupted</string>
     <string name="mgr_host_root_session_active">Root session active</string>
     <string name="mgr_host_no_active_root_session">No active root session</string>
+    <string name="mgr_host_root_status_unchecked">Root session status not checked yet</string>
     <string name="mgr_host_no_matching_device_profile">No matching device profile</string>
     <string name="mgr_host_operation_in_progress">Operation in progress…</string>
     <string name="mgr_host_success_exit">Success • Exit code 0</string>

@@ -153,7 +153,6 @@ internal fun RepositoryScreen(controller: ManagerController, modifier: Modifier 
     val appContext = context.applicationContext
     val store = remember(context) { CatalogStore(context) }
     val downloader = remember(appContext) { RepositoryDownloader() }
-    LaunchedEffect(controller) { controller.refresh() }
     val managerState by controller.state.collectAsStateWithLifecycle()
     var sources by remember(store) { mutableStateOf(store.sources) }
     var sort by remember(store) { mutableStateOf(store.sort) }

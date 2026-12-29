@@ -10,10 +10,13 @@
     <string name="mgr_action_cancel">Cancel</string>
     <string name="mgr_action_dismiss">Dismiss</string>
     <string name="mgr_action_retry">Retry</string>
+    <string name="mgr_action_check_status">Check status</string>
     <string name="mgr_action_clear">Clear</string>
     <string name="mgr_action_save">Save</string>
     <string name="mgr_action_share">Share</string>
 
+    <string name="mgr_service_unchecked_headline">Status not checked</string>
+    <string name="mgr_service_unchecked_detail">Tap Check status to read the root service. No root command runs until you tap.</string>
     <string name="mgr_service_ready_headline">Root service running</string>
     <string name="mgr_service_down_headline">Root service not running</string>
     <string name="mgr_service_gateway_headline">Direct root gateway unavailable</string>

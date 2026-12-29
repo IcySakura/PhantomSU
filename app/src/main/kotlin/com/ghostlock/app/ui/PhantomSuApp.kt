@@ -127,7 +127,8 @@ fun PhantomSuApp(
     }
     val managerState by managerController.state.collectAsStateWithLifecycle()
     val appearanceRevision by AppearancePreferences.revision.collectAsStateWithLifecycle()
-    val managerSessionActive = managerState.snapshot.sessionLive && !managerState.snapshot.serviceDown
+    val managerSessionActive = managerState.snapshot.sessionLive
+    val managerChecked = managerState.snapshot.checked
     var dynamicColors by remember(appearance, appearanceRevision) { mutableStateOf(appearance.dynamicColors) }
     var blackBackground by remember(appearance, appearanceRevision) { mutableStateOf(appearance.blackBackground) }
     var themeMode by remember(appearance, appearanceRevision) { mutableStateOf(appearance.themeMode) }
@@ -243,7 +244,7 @@ fun PhantomSuApp(
                             when (page) {
                                 PhantomPage.Home -> {
                                     manager()
-                                    RootStatus(state, managerSessionActive, actions::onRun) { navigate(PhantomPage.RunLogs) }
+                                    RootStatus(state, managerSessionActive, managerChecked, actions::onRun) { navigate(PhantomPage.RunLogs) }
                                 }
                                 PhantomPage.Apps, PhantomPage.Modules, PhantomPage.Audit, PhantomPage.Diagnostics, PhantomPage.About -> manager()
                                 PhantomPage.Backup -> BackupSettingsScreen()
@@ -661,6 +662,7 @@ private fun FloatingNavigationBar(
 private fun RootStatus(
     state: GhostlockUiState,
     managerSessionActive: Boolean,
+    managerChecked: Boolean,
     onRun: () -> Unit,
     onLogs: () -> Unit,
 ) {
@@ -673,6 +675,7 @@ private fun RootStatus(
                     RootRunResult.Interrupted -> R.string.mgr_host_run_interrupted
                     RootRunResult.Idle -> when {
                         managerSessionActive -> R.string.mgr_host_root_session_active
+                        !managerChecked -> R.string.mgr_host_root_status_unchecked
                         state.kernelSupported -> R.string.mgr_host_no_active_root_session
                         else -> R.string.mgr_host_no_matching_device_profile
                     }

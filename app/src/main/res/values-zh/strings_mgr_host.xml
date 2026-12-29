@@ -86,6 +86,7 @@
     <string name="mgr_host_run_interrupted">运行已中断</string>
     <string name="mgr_host_root_session_active">Root 会话已激活</string>
     <string name="mgr_host_no_active_root_session">无活动的 root 会话</string>
+    <string name="mgr_host_root_status_unchecked">尚未检查 root 会话状态</string>
     <string name="mgr_host_no_matching_device_profile">没有匹配的设备配置</string>
     <string name="mgr_host_operation_in_progress">操作正在进行…</string>
     <string name="mgr_host_success_exit">成功 • 退出码 0</string>

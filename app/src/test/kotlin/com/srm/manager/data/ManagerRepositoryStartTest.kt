@@ -19,6 +19,7 @@ class ManagerRepositoryStartTest {
 
     private class FakeGateway(
         private val startSucceeds: Boolean,
+        private val sessionLive: Boolean = true,
     ) : SrmGateway {
         val commands = mutableListOf<String>()
         var started = false
@@ -40,6 +41,11 @@ class ManagerRepositoryStartTest {
         override suspend fun shell(script: String, stdin: String?): CommandResult {
             commands += script
             return when {
+                script.startsWith("sh /data/local/tmp/srm/gateway.sh session") -> {
+                    val live = if (sessionLive) "live=1 pid=123 client_uid=0 srm_uid=2000 reason=defex"
+                    else "live=0 srm_uid=2000 reason=no-session"
+                    CommandResult(0, live, "")
+                }
                 script.contains("./srmd --root-exec") -> {
                     started = startSucceeds
                     if (startSucceeds) {
@@ -74,6 +80,19 @@ class ManagerRepositoryStartTest {
         assertEquals(ServiceState.DOWN, snapshot.service)
         assertTrue(snapshot.startNote.orEmpty().startsWith("Start failed: "))
         assertTrue(snapshot.serviceDetail.contains("srmd did not start"))
+    }
+
+    @Test
+    fun stoppedServiceWithoutRootSessionIsNotStarted() = runBlocking {
+        val gateway = FakeGateway(startSucceeds = true, sessionLive = false)
+        val snapshot = ManagerRepository(gateway).refresh()
+
+        assertFalse(
+            "the repository must not try to start srmd without a root session",
+            gateway.commands.any { it.contains("./srmd --root-exec") },
+        )
+        assertEquals(ServiceState.DOWN, snapshot.service)
+        assertTrue(snapshot.startNote.orEmpty().contains("Root session"))
     }
 
     @Test

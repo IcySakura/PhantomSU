@@ -101,23 +101,8 @@ class GhostlockViewModel(
         repository.setShizukuStatusListener { refreshAccessStatus() }
         viewModelScope.launch {
             refreshSnapshot()
-            applyRecommendedShizuku()
             maybeSuggestShizukuForW3()
         }
-    }
-
-    private var recommendedShizukuApplied = false
-
-    /**
-     * Kernels that recommend Shizuku start with the toggle on at every launch;
-     * a manual switch-off still applies for the rest of the session.
-     */
-    private fun applyRecommendedShizuku() {
-        if (recommendedShizukuApplied) return
-        recommendedShizukuApplied = true
-        val snapshot = kernelSnapshot ?: return
-        if (!snapshot.recommendShizuku || state.value.shizukuEnabled) return
-        toggleShizuku(true)
     }
 
     private var w3HintChecked = false

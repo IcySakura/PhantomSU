@@ -62,19 +62,28 @@ class ManagerRepository(
             }
             deploy.stdout.trim().takeIf { it.startsWith("harness upgraded") }?.let { harnessNote = it }
         }
+        // The gateway's live-session flag is read before any ping: srmd refuses
+        // to start unless the GhostLock uid-0 session exists, so a start attempt
+        // without one only wastes work and looks like an unwanted root request.
+        val sessionProbe = SrmFormat.parseSessionProbe(gateway.shell("sh $gatewayScript session").stdout)
         var ping = gateway.srm(null, "ping")
         var state = ServiceClassifier.classify(ping)
         var startNote: String? = null
         // A stopped daemon is the normal state after a reboot: nothing starts
         // srmd for the user, so the page showed "Root service not running" and
-        // Retry only re-sent the ping. Start it here and re-read the state.
+        // Retry only re-sent the ping. Start it here and re-read the state, but
+        // only when the root session is live.
         if (state == ServiceState.DOWN) {
-            val start = startService()
-            startNote = start.stdout.trim().lineSequence().firstOrNull { it.isNotBlank() }
-                ?: start.stderr.trim().lineSequence().firstOrNull { it.isNotBlank() }
-            if (start.exit != 0 && startNote != null) startNote = "Start failed: $startNote"
-            ping = gateway.srm(null, "ping")
-            state = ServiceClassifier.classify(ping)
+            if (!sessionProbe.live) {
+                startNote = "Root session is not active. Start the root session first."
+            } else {
+                val start = startService()
+                startNote = start.stdout.trim().lineSequence().firstOrNull { it.isNotBlank() }
+                    ?: start.stderr.trim().lineSequence().firstOrNull { it.isNotBlank() }
+                if (start.exit != 0 && startNote != null) startNote = "Start failed: $startNote"
+                ping = gateway.srm(null, "ping")
+                state = ServiceClassifier.classify(ping)
+            }
         }
         // `srm ping` answers with the *client's* uid (the peer srmd sees); that is
         // the identity the policy rule and the grant form must follow.
@@ -89,12 +98,13 @@ class ManagerRepository(
                     harnessNote,
                 ).joinToString(" · "),
                 kernel = kernel,
+                sessionLive = sessionProbe.live,
+                sessionPid = sessionProbe.pid,
                 startNote = notes,
                 refreshedAt = System.currentTimeMillis().toString(),
             )
         }
 
-        val sessionProbe = SrmFormat.parseSessionProbe(gateway.shell("sh $gatewayScript session").stdout)
         val sessionsReply = gateway.srm(null, "sessions")
         val sessions = if (sessionsReply.exit == 0) SrmFormat.parseSessions(sessionsReply.stdout) else emptyList()
         val ownSessions = sessions.filter { it.uid == clientUid && it.pkg == sessionPkg }

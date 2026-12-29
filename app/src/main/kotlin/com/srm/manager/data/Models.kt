@@ -79,6 +79,8 @@ data class ManagerSnapshot(
     /** Deny rules: each one vetoes any grant for the same package. */
     val vetoes: List<PolicyRule> get() = policy.filter { !it.allow }
     val serviceDown: Boolean get() = service != ServiceState.READY
+    /** True once a status check has run in this session. */
+    val checked: Boolean get() = refreshedAt.isNotEmpty()
 }
 
 /** Read-only kernel facts, available independently of the SRM daemon. */
