@@ -419,12 +419,15 @@ data class ManagerSettings(
     val useDirectGateway: Boolean = true,
     val autoCloseMinutes: Int = 5,
     val auditRetentionDays: Int = 7,
+    /** Modules need jailbreak mode, so it turns on after a root session starts. */
+    val autoEnableJailbreak: Boolean = true,
 )
 
 object SettingsCodec {
     const val KEY_USE_DIRECT_GATEWAY = "use_direct_gateway"
     const val KEY_AUTO_CLOSE_MINUTES = "auto_close_minutes"
     const val KEY_AUDIT_RETENTION_DAYS = "audit_retention_days"
+    const val KEY_AUTO_ENABLE_JAILBREAK = "auto_enable_jailbreak"
 
     val DEFAULTS = ManagerSettings()
 
@@ -432,6 +435,7 @@ object SettingsCodec {
         KEY_USE_DIRECT_GATEWAY to settings.useDirectGateway.toString(),
         KEY_AUTO_CLOSE_MINUTES to settings.autoCloseMinutes.toString(),
         KEY_AUDIT_RETENTION_DAYS to settings.auditRetentionDays.toString(),
+        KEY_AUTO_ENABLE_JAILBREAK to settings.autoEnableJailbreak.toString(),
     )
 
     /** Unknown or malformed values fall back to the default, never crash. */
@@ -441,7 +445,9 @@ object SettingsCodec {
             ?.coerceIn(0, 120) ?: DEFAULTS.autoCloseMinutes
         val retention = values[KEY_AUDIT_RETENTION_DAYS]?.toIntOrNull()
             ?.coerceIn(1, 365) ?: DEFAULTS.auditRetentionDays
-        return ManagerSettings(useDirectGateway, autoClose, retention)
+        val autoJailbreak = values[KEY_AUTO_ENABLE_JAILBREAK]?.toBooleanStrictOrNull()
+            ?: DEFAULTS.autoEnableJailbreak
+        return ManagerSettings(useDirectGateway, autoClose, retention, autoJailbreak)
     }
 }
 

@@ -17,6 +17,7 @@ internal class ManagerSettingsStore(context: Context) {
                 SettingsCodec.KEY_USE_DIRECT_GATEWAY to preferences.getString(SettingsCodec.KEY_USE_DIRECT_GATEWAY, null),
                 SettingsCodec.KEY_AUTO_CLOSE_MINUTES to preferences.getString(SettingsCodec.KEY_AUTO_CLOSE_MINUTES, null),
                 SettingsCodec.KEY_AUDIT_RETENTION_DAYS to preferences.getString(SettingsCodec.KEY_AUDIT_RETENTION_DAYS, null),
+                SettingsCodec.KEY_AUTO_ENABLE_JAILBREAK to preferences.getString(SettingsCodec.KEY_AUTO_ENABLE_JAILBREAK, null),
             ),
         )
         set(value) {
@@ -24,6 +25,7 @@ internal class ManagerSettingsStore(context: Context) {
                 .putString(SettingsCodec.KEY_USE_DIRECT_GATEWAY, value.useDirectGateway.toString())
                 .putString(SettingsCodec.KEY_AUTO_CLOSE_MINUTES, value.autoCloseMinutes.toString())
                 .putString(SettingsCodec.KEY_AUDIT_RETENTION_DAYS, value.auditRetentionDays.toString())
+                .putString(SettingsCodec.KEY_AUTO_ENABLE_JAILBREAK, value.autoEnableJailbreak.toString())
                 .apply()
         }
 
@@ -35,6 +37,7 @@ internal class ManagerSettingsStore(context: Context) {
             .putString(SettingsCodec.KEY_USE_DIRECT_GATEWAY, restored.useDirectGateway.toString())
             .putString(SettingsCodec.KEY_AUTO_CLOSE_MINUTES, restored.autoCloseMinutes.toString())
             .putString(SettingsCodec.KEY_AUDIT_RETENTION_DAYS, restored.auditRetentionDays.toString())
+            .putString(SettingsCodec.KEY_AUTO_ENABLE_JAILBREAK, restored.autoEnableJailbreak.toString())
             .commit()
     }
 }

@@ -70,6 +70,11 @@
     <string name="mgr_jailbreak_readable">Readable</string>
     <string name="mgr_jailbreak_denied">Denied</string>
     <string name="mgr_jailbreak_activate">Activate jailbreak mode</string>
+    <string name="mgr_jailbreak_activated">Jailbreak mode is active</string>
+    <string name="mgr_jailbreak_auto_active_note">Modules and app su are available to apps started after activation. This stays on until reboot.</string>
+    <string name="mgr_jailbreak_auto_inactive_note">Turns on automatically after the root session starts. Modules need it to load.</string>
+    <string name="mgr_jailbreak_show_advanced">Advanced options</string>
+    <string name="mgr_jailbreak_hide_advanced">Hide advanced options</string>
     <string name="mgr_jailbreak_save_for_reboot">Save policy for reboot</string>
     <string name="mgr_jailbreak_mount_modules">Mount modules</string>
     <string name="mgr_jailbreak_remove_overlay">Remove overlay</string>
@@ -109,6 +114,11 @@
     <string name="mgr_superuser_always">Always</string>
     <string name="mgr_superuser_deny">Deny</string>
     <string name="mgr_superuser_search_rules">Search rules by app, package or UID</string>
+    <string name="mgr_superuser_rules_title">App rules</string>
+    <string name="mgr_superuser_filter_allowed">Allowed %1$d</string>
+    <string name="mgr_superuser_filter_denied">Denied %1$d</string>
+    <string name="mgr_superuser_filter_expired">Expired %1$d</string>
+    <string name="mgr_superuser_filter_refused">Refused %1$d</string>
     <string name="mgr_superuser_denied_apps">Denied apps</string>
     <string name="mgr_superuser_no_denied">No denied apps.</string>
     <string name="mgr_superuser_no_matching_denied">No matching denied apps.</string>
@@ -121,6 +131,8 @@
     <string name="mgr_superuser_no_authorized">No authorized apps.</string>
     <string name="mgr_superuser_no_matching_authorized">No matching authorized apps.</string>
     <string name="mgr_superuser_expired_grants">Expired or blocked grants</string>
+    <string name="mgr_superuser_no_expired">No expired or blocked grants.</string>
+    <string name="mgr_superuser_no_matching_expired">No matching expired grants.</string>
     <string name="mgr_superuser_revoke_uid">Revoke rules for UID %1$d</string>
     <string name="mgr_package_uid_line">%1$s · uid %2$d</string>
     <string name="mgr_superuser_inactive_rule_line">%1$s · UID %2$d · %3$s</string>
@@ -145,6 +157,7 @@
     <string name="mgr_policy_revoke">Revoke</string>
     <string name="mgr_superuser_refused_apps">Refused apps (from the audit log)</string>
     <string name="mgr_superuser_no_refused">No refused app without a rule.</string>
+    <string name="mgr_superuser_no_matching_refused">No matching refused app.</string>
     <string name="mgr_superuser_grant">Grant</string>
     <string name="mgr_superuser_sessions">Sessions</string>
     <string name="mgr_superuser_manager_session">Manager session</string>

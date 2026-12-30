@@ -54,36 +54,68 @@ data class UiState(
 
 class ManagerController(
     private val repository: ManagerRepository,
+    private val autoJailbreakEnabled: () -> Boolean = { true },
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state.asStateFlow()
     private var refreshQueued = false
     private var activeJob: Job? = null
+    private var autoJailbreakAttempt: String? = null
     private val sessionLock = Mutex()
 
     /**
      * Re-reads the pages. A stopped root service is started first, so the Retry
      * control does something instead of repeating a ping that cannot connect.
      * A refresh requested while an operation is busy runs once that operation
-     * finishes instead of being dropped.
+     * finishes instead of being dropped. [onFinished] receives the fresh
+     * snapshot on success, or null when the check did not finish.
      */
-    fun refresh() {
+    fun refresh(onFinished: ((ManagerSnapshot?) -> Unit)? = null) {
         if (_state.value.busy) {
             refreshQueued = true
+            onFinished?.invoke(null)
             return
         }
         runOperation {
-            refreshSnapshot()
-            val snapshot = _state.value.snapshot
-            if (snapshot.service == com.srm.manager.data.ServiceState.READY) ensureManagerSession()
-            val current = _state.value.snapshot
-            val failureNote = current.startNote
-                ?: current.serviceDetail.takeIf {
-                    current.service != com.srm.manager.data.ServiceState.READY && it.isNotBlank()
-                }
-            failureNote?.let { showMessage(UiMessage.Plain(it)) }
+            var checked: ManagerSnapshot? = null
+            try {
+                refreshSnapshot()
+                val snapshot = _state.value.snapshot
+                if (snapshot.service == com.srm.manager.data.ServiceState.READY) ensureManagerSession()
+                val current = _state.value.snapshot
+                val failureNote = current.startNote
+                    ?: current.serviceDetail.takeIf {
+                        current.service != com.srm.manager.data.ServiceState.READY && it.isNotBlank()
+                    }
+                failureNote?.let { showMessage(UiMessage.Plain(it)) }
+                autoEnableJailbreak()
+                checked = _state.value.snapshot
+            } finally {
+                onFinished?.invoke(checked)
+            }
         }
+    }
+
+    /**
+     * Modules need jailbreak mode (the effective-permissive policy and module
+     * overlay). After a live root session and the manager session are ready,
+     * turn it on once per root session unless the user turned the automatic
+     * option off. A failed attempt is not repeated until the session changes;
+     * the Home card still has a manual Activate button.
+     */
+    private suspend fun autoEnableJailbreak() {
+        if (!autoJailbreakEnabled()) return
+        val snapshot = _state.value.snapshot
+        if (snapshot.serviceDown || !snapshot.sessionLive) return
+        val jailbreak = snapshot.jailbreak
+        if (!jailbreak.available || jailbreak.active) return
+        val attemptKey = snapshot.sessionPid.ifBlank { snapshot.actorUid.toString() }
+        if (autoJailbreakAttempt == attemptKey) return
+        autoJailbreakAttempt = attemptKey
+        val result = repository.jailbreak("activate")
+        refreshSnapshot()
+        showMessage(outcomeMessage(result, ManagerOperation.Jailbreak(JailbreakOperation.ACTIVATE)))
     }
 
     /**

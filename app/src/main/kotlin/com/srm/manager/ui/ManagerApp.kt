@@ -64,6 +64,7 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -454,14 +455,18 @@ private fun ManagerOverview(state: UiState, controller: ManagerController) {
     val go = LocalNavigate.current
     val colors = MaterialTheme.colorScheme
     val live = snapshot.sessionLive && !snapshot.serviceDown
-    Surface(color = if (live) colors.primary else colors.secondaryContainer,
-        shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+    val heroText = if (live) colors.onPrimary else colors.onSecondaryContainer
+    Surface(
+        color = if (live) colors.primary else colors.secondaryContainer,
+        contentColor = heroText,
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(when {
                 !snapshot.checked -> stringResource(R.string.mgr_service_unchecked_headline)
                 snapshot.serviceDown -> serviceHeadline(snapshot.service)
-                live -> stringResource(R.string.mgr_overview_active)
-                else -> stringResource(R.string.mgr_overview_inactive)
+                else -> stringResource(R.string.mgr_service_ready_headline)
             }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             val managerSessions = snapshot.sessions.count {
                 it.pkg == state.sessionPkg && it.uid == snapshot.actorUid
@@ -480,6 +485,13 @@ private fun ManagerOverview(state: UiState, controller: ManagerController) {
                     else -> requests
                 },
             )
+            TextButton(
+                onClick = { controller.refresh() },
+                enabled = !state.busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = heroText),
+            ) {
+                Text(stringResource(if (snapshot.checked) R.string.mgr_overview_refresh_status else R.string.mgr_action_check_status))
+            }
         }
     }
     val largeFont = LocalDensity.current.fontScale >= 1.5f
@@ -494,7 +506,8 @@ private fun ManagerOverview(state: UiState, controller: ManagerController) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             overviewCards.forEach { (page, count) ->
                 Surface(onClick = { go(page) }, modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp), color = colors.secondaryContainer) {
+                    shape = RoundedCornerShape(14.dp), color = colors.secondaryContainer,
+                    contentColor = colors.onSecondaryContainer) {
                     Row(Modifier.fillMaxWidth().padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -512,7 +525,8 @@ private fun ManagerOverview(state: UiState, controller: ManagerController) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             overviewCards.forEach { (page, count) ->
                 Surface(onClick = { go(page) }, modifier = Modifier.weight(1f),
-                    shape = RoundedCornerShape(14.dp), color = colors.secondaryContainer) {
+                    shape = RoundedCornerShape(14.dp), color = colors.secondaryContainer,
+                    contentColor = colors.onSecondaryContainer) {
                     Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             if (page == PhantomPage.Apps) stringResource(R.string.mgr_overview_superusers)
@@ -525,15 +539,13 @@ private fun ManagerOverview(state: UiState, controller: ManagerController) {
             }
         }
     }
+    JailbreakCard(state, controller)
     val modelName = if (Build.MODEL.isBlank()) stringResource(R.string.mgr_overview_unknown_device) else Build.MODEL
     SectionCard(stringResource(R.string.mgr_overview_device)) {
         InfoRow(stringResource(R.string.mgr_overview_model), modelName)
         InfoRow(stringResource(R.string.mgr_overview_android), "${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
         InfoRow(stringResource(R.string.mgr_overview_kernel), snapshot.kernel.release ?: stringResource(R.string.mgr_overview_unavailable))
         ProviderStatus(snapshot)
-        TextButton(onClick = { controller.refresh() }, enabled = !state.busy) {
-            Text(stringResource(if (snapshot.checked) R.string.mgr_overview_refresh_status else R.string.mgr_action_check_status))
-        }
     }
 }
 
@@ -541,7 +553,6 @@ private fun ManagerOverview(state: UiState, controller: ManagerController) {
 @Composable
 private fun DeviceControls(state: UiState, controller: ManagerController) {
     val snapshot = state.snapshot
-    val jb = snapshot.jailbreak
     /* SELinux is device-wide, so the control sits here and is inert until the
      * root service is reachable. The value shown is what the device reports
      * after the attempt (srmd's `selinux` op answers with it), so a refused
@@ -608,95 +619,116 @@ private fun DeviceControls(state: UiState, controller: ManagerController) {
             },
         )
     }
-    Spacer(Modifier.height(12.dp))
-    /* Jailbreak mode follows what srmd measured: zygote readability, the
-     * overlay mount in zygote's mount namespace, and the adbd uid/context. */
+}
+
+/**
+ * Jailbreak mode is needed for the module overlay and app-facing `su`, so its
+ * state and one-tap activation sit on Home. Detail rows and manual overlay or
+ * ADB root actions stay behind Advanced options to keep the page compact.
+ */
+@Composable
+private fun JailbreakCard(state: UiState, controller: ManagerController) {
+    val snapshot = state.snapshot
+    val jb = snapshot.jailbreak
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val active = !snapshot.serviceDown && jb.available && jb.active
     SectionCard(stringResource(R.string.mgr_jailbreak_title)) {
         InfoRow(stringResource(R.string.mgr_selinux_mode), when {
             snapshot.serviceDown || !jb.available -> stringResource(R.string.mgr_overview_unavailable)
             jb.active -> stringResource(R.string.mgr_jailbreak_active)
             else -> stringResource(R.string.mgr_jailbreak_inactive)
-        }, tone = if (!snapshot.serviceDown && jb.available && !jb.active) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
-        InfoRow(stringResource(R.string.mgr_jailbreak_policy), when {
-            snapshot.serviceDown || !jb.available -> stringResource(R.string.mgr_overview_unavailable)
-            jb.policySaved && jb.firmwareMatches -> stringResource(R.string.mgr_jailbreak_policy_matches, jb.buildHash.take(12))
-            jb.policySaved -> stringResource(R.string.mgr_jailbreak_policy_other)
-            else -> stringResource(R.string.mgr_jailbreak_policy_not_saved)
-        })
-        InfoRow(stringResource(R.string.mgr_jailbreak_zygote_ns), when {
-            snapshot.serviceDown || !jb.available -> stringResource(R.string.mgr_overview_unavailable)
-            jb.zygoteAccessible -> stringResource(
-                R.string.mgr_jailbreak_zygote_readable,
-                jb.zygotePids.ifEmpty { jb.zygotePid },
-                jb.zygoteCtx,
-            )
-            else -> stringResource(R.string.mgr_jailbreak_zygote_denied, jb.zygoteMaps, jb.zygoteNs)
-        })
-        InfoRow(stringResource(R.string.mgr_jailbreak_overlay), when {
-            snapshot.serviceDown || !jb.available -> stringResource(R.string.mgr_overview_unavailable)
-            jb.overlay -> pluralStringResource(
-                R.plurals.mgr_jailbreak_overlay_mounted,
-                jb.overlayModules,
-                jb.overlayModules,
-            )
-            else -> stringResource(R.string.mgr_jailbreak_overlay_not_mounted, jb.overlayModules)
-        })
-        InfoRow(stringResource(R.string.mgr_jailbreak_adb_root), when {
-            snapshot.serviceDown || !jb.available -> stringResource(R.string.mgr_overview_unavailable)
-            jb.adbRoot -> stringResource(
-                R.string.mgr_jailbreak_adb_on,
-                jb.adbdUid.ifEmpty { "0" },
-                jb.adbdCtx.ifEmpty { "-" },
-            )
-            else -> stringResource(
-                R.string.mgr_jailbreak_adb_off,
-                jb.adbdUid.ifEmpty { "?" },
-                jb.adbdCtx.ifEmpty { "-" },
-            )
-        })
-        InfoRow(stringResource(R.string.mgr_jailbreak_data_adb), when {
-            snapshot.serviceDown || !jb.available -> stringResource(R.string.mgr_overview_unavailable)
-            jb.dataAdb -> stringResource(R.string.mgr_jailbreak_readable)
-            else -> stringResource(R.string.mgr_jailbreak_denied)
-        })
-        Button(
-            onClick = {
-                controller.jailbreak("activate", null)
-            },
-            enabled = !state.busy && !snapshot.serviceDown && jb.available,
-            modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(R.string.mgr_jailbreak_activate)) }
-        if (!snapshot.serviceDown && jb.active && !jb.policySaved) {
-            TextButton(
-                onClick = { controller.jailbreak("save", null) },
-                enabled = !state.busy && !snapshot.serviceDown,
-            ) { Text(stringResource(R.string.mgr_jailbreak_save_for_reboot)) }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(
-                onClick = { controller.jailbreak("overlay", "on") },
-                enabled = !state.busy && !snapshot.serviceDown,
-            ) { Text(stringResource(R.string.mgr_jailbreak_mount_modules)) }
-            TextButton(
-                onClick = { controller.jailbreak("overlay", "off") },
-                enabled = !state.busy && !snapshot.serviceDown,
-            ) { Text(stringResource(R.string.mgr_jailbreak_remove_overlay)) }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton(
-                onClick = { controller.jailbreak("adb-root", "on") },
-                enabled = !state.busy && !snapshot.serviceDown,
-            ) { Text(stringResource(R.string.mgr_jailbreak_adb_on_button)) }
-            TextButton(
-                onClick = { controller.jailbreak("adb-root", "off") },
-                enabled = !state.busy && !snapshot.serviceDown,
-            ) { Text(stringResource(R.string.mgr_jailbreak_adb_off_button)) }
-        }
+        }, tone = if (!snapshot.serviceDown && jb.available && !active) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface)
         Text(
-            stringResource(R.string.mgr_jailbreak_help),
+            stringResource(
+                if (active) R.string.mgr_jailbreak_auto_active_note
+                else R.string.mgr_jailbreak_auto_inactive_note,
+            ),
             fontSize = 12.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Button(
+            onClick = { controller.jailbreak("activate", null) },
+            enabled = !state.busy && !snapshot.serviceDown && jb.available && !active,
+            modifier = Modifier.fillMaxWidth(),
+        ) { Text(stringResource(if (active) R.string.mgr_jailbreak_activated else R.string.mgr_jailbreak_activate)) }
+        TextButton(onClick = { expanded = !expanded }) {
+            Text(stringResource(if (expanded) R.string.mgr_jailbreak_hide_advanced else R.string.mgr_jailbreak_show_advanced))
+        }
+        if (expanded) {
+            InfoRow(stringResource(R.string.mgr_jailbreak_policy), when {
+                snapshot.serviceDown || !jb.available -> stringResource(R.string.mgr_overview_unavailable)
+                jb.policySaved && jb.firmwareMatches -> stringResource(R.string.mgr_jailbreak_policy_matches, jb.buildHash.take(12))
+                jb.policySaved -> stringResource(R.string.mgr_jailbreak_policy_other)
+                else -> stringResource(R.string.mgr_jailbreak_policy_not_saved)
+            })
+            InfoRow(stringResource(R.string.mgr_jailbreak_zygote_ns), when {
+                snapshot.serviceDown || !jb.available -> stringResource(R.string.mgr_overview_unavailable)
+                jb.zygoteAccessible -> stringResource(
+                    R.string.mgr_jailbreak_zygote_readable,
+                    jb.zygotePids.ifEmpty { jb.zygotePid },
+                    jb.zygoteCtx,
+                )
+                else -> stringResource(R.string.mgr_jailbreak_zygote_denied, jb.zygoteMaps, jb.zygoteNs)
+            })
+            InfoRow(stringResource(R.string.mgr_jailbreak_overlay), when {
+                snapshot.serviceDown || !jb.available -> stringResource(R.string.mgr_overview_unavailable)
+                jb.overlay -> pluralStringResource(
+                    R.plurals.mgr_jailbreak_overlay_mounted,
+                    jb.overlayModules,
+                    jb.overlayModules,
+                )
+                else -> stringResource(R.string.mgr_jailbreak_overlay_not_mounted, jb.overlayModules)
+            })
+            InfoRow(stringResource(R.string.mgr_jailbreak_adb_root), when {
+                snapshot.serviceDown || !jb.available -> stringResource(R.string.mgr_overview_unavailable)
+                jb.adbRoot -> stringResource(
+                    R.string.mgr_jailbreak_adb_on,
+                    jb.adbdUid.ifEmpty { "0" },
+                    jb.adbdCtx.ifEmpty { "-" },
+                )
+                else -> stringResource(
+                    R.string.mgr_jailbreak_adb_off,
+                    jb.adbdUid.ifEmpty { "?" },
+                    jb.adbdCtx.ifEmpty { "-" },
+                )
+            })
+            InfoRow(stringResource(R.string.mgr_jailbreak_data_adb), when {
+                snapshot.serviceDown || !jb.available -> stringResource(R.string.mgr_overview_unavailable)
+                jb.dataAdb -> stringResource(R.string.mgr_jailbreak_readable)
+                else -> stringResource(R.string.mgr_jailbreak_denied)
+            })
+            if (!snapshot.serviceDown && jb.active && !jb.policySaved) {
+                TextButton(
+                    onClick = { controller.jailbreak("save", null) },
+                    enabled = !state.busy && !snapshot.serviceDown,
+                ) { Text(stringResource(R.string.mgr_jailbreak_save_for_reboot)) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = { controller.jailbreak("overlay", "on") },
+                    enabled = !state.busy && !snapshot.serviceDown,
+                ) { Text(stringResource(R.string.mgr_jailbreak_mount_modules)) }
+                TextButton(
+                    onClick = { controller.jailbreak("overlay", "off") },
+                    enabled = !state.busy && !snapshot.serviceDown,
+                ) { Text(stringResource(R.string.mgr_jailbreak_remove_overlay)) }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(
+                    onClick = { controller.jailbreak("adb-root", "on") },
+                    enabled = !state.busy && !snapshot.serviceDown,
+                ) { Text(stringResource(R.string.mgr_jailbreak_adb_on_button)) }
+                TextButton(
+                    onClick = { controller.jailbreak("adb-root", "off") },
+                    enabled = !state.busy && !snapshot.serviceDown,
+                ) { Text(stringResource(R.string.mgr_jailbreak_adb_off_button)) }
+            }
+            Text(
+                stringResource(R.string.mgr_jailbreak_help),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 
@@ -881,6 +913,13 @@ private fun dispatchConsent(
     }
 }
 
+private enum class RuleFilter(val labelRes: Int) {
+    ALLOWED(R.string.mgr_superuser_filter_allowed),
+    DENIED(R.string.mgr_superuser_filter_denied),
+    EXPIRED(R.string.mgr_superuser_filter_expired),
+    REFUSED(R.string.mgr_superuser_filter_refused),
+}
+
 @Composable
 private fun SuperuserScreen(state: UiState, controller: ManagerController) {
     val snapshot = state.snapshot
@@ -982,7 +1021,9 @@ private fun SuperuserScreen(state: UiState, controller: ManagerController) {
     }
     Spacer(Modifier.height(12.dp))
 
-    // Filter only saved rules. Pending requests must always stay visible.
+    // Pending requests stay above the rule filters. Saved rules and refused
+    // attempts share one card with filters, so the page is not a stack of
+    // mostly empty sections.
     val active = currentGrants(snapshot)
     val labels by produceState(emptyMap<String, String>(), snapshot.policy, context) {
         value = withContext(Dispatchers.IO) {
@@ -990,118 +1031,185 @@ private fun SuperuserScreen(state: UiState, controller: ManagerController) {
         }
     }
     var search by rememberSaveable { mutableStateOf("") }
-    if (!snapshot.serviceDown && (snapshot.policy.isNotEmpty() || search.isNotEmpty())) {
-        OutlinedTextField(
-            value = search,
-            onValueChange = { search = it },
-            singleLine = true,
-            modifier = Modifier.fillMaxWidth(),
-            label = { Text(stringResource(R.string.mgr_superuser_search_rules)) },
-            trailingIcon = if (search.isEmpty()) null else {
-                { TextButton(onClick = { search = "" }) { Text(stringResource(R.string.mgr_action_clear)) } }
-            },
-        )
-    }
+    var ruleFilter by rememberSaveable { mutableStateOf(RuleFilter.ALLOWED) }
     val denied = snapshot.vetoes.matchingRules(search, labels)
     val granted = active.matchingRules(search, labels)
-    SectionCard(stringResource(R.string.mgr_superuser_denied_apps)) {
+    val activeIds = active.mapTo(mutableSetOf()) { it.uid to it.pkg }
+    val inactiveAll = snapshot.authorized.filterNot { (it.uid to it.pkg) in activeIds }
+    val inactive = inactiveAll.matchingRules(search, labels)
+    val refusedAll = snapshot.refused
+    val refused = refusedAll.filter { request ->
+        search.isBlank() ||
+            request.pkg.contains(search, ignoreCase = true) ||
+            request.uid.toString().contains(search) ||
+            labels[request.pkg]?.contains(search, ignoreCase = true) == true
+    }
+    val filterCounts = mapOf(
+        RuleFilter.ALLOWED to active.size,
+        RuleFilter.DENIED to snapshot.vetoes.size,
+        RuleFilter.EXPIRED to inactiveAll.size,
+        RuleFilter.REFUSED to refusedAll.size,
+    )
+    SectionCard(stringResource(R.string.mgr_superuser_rules_title)) {
         if (snapshot.serviceDown) {
             Text(stringResource(R.string.mgr_superuser_no_live), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else if (denied.isEmpty()) {
-            Text(
-                stringResource(
-                    if (search.isBlank()) R.string.mgr_superuser_no_denied
-                    else R.string.mgr_superuser_no_matching_denied,
-                ),
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
         } else {
-            denied.forEach { rule ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                    Text(labels[rule.pkg] ?: rule.pkg, fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                    Text(
-                        stringResource(R.string.mgr_package_uid_line, rule.pkg, rule.uid),
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
-                        stringResource(R.string.mgr_superuser_deny_rule_note),
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row {
-                        if (rule.uid == snapshot.actorUid) {
-                            Button(onClick = {
-                                reviewConsent = consentReview(installedAppFor(context, rule.uid, rule.pkg), ConsentAction.UNDENY, state)
-                            }, enabled = !state.busy) { Text(stringResource(R.string.mgr_superuser_lift_veto)) }
-                            Spacer(Modifier.width(8.dp))
-                        }
-                        OutlinedButton(onClick = {
-                            reviewConsent = consentReview(installedAppFor(context, rule.uid, rule.pkg), ConsentAction.REVOKE, state)
-                        }, enabled = !state.busy) { Text(stringResource(R.string.mgr_superuser_revoke)) }
-                    }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 6.dp))
-            }
-        }
-    }
-    Spacer(Modifier.height(12.dp))
-
-    if (snapshot.serviceDown || granted.isEmpty()) SectionCard(stringResource(R.string.mgr_superuser_authorized_apps)) {
-        if (snapshot.serviceDown) {
-            Text(
-                stringResource(R.string.mgr_superuser_auth_list_unavailable),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            Text(
-                stringResource(
-                    if (search.isBlank()) R.string.mgr_superuser_no_authorized
-                    else R.string.mgr_superuser_no_matching_authorized,
-                ),
-                fontSize = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-    } else {
-        Text(
-            stringResource(R.string.mgr_superuser_authorized_apps_count, granted.size),
-            style = MaterialTheme.typography.titleMedium,
-        )
-        granted.forEach { rule ->
-            key(rule.uid, rule.pkg) {
-                AuthorizedApp(
-                    rule, labels[rule.pkg] ?: rule.pkg, state, controller,
-                    onDetails = { detailRule = it },
-                    onReview = { action ->
-                        reviewConsent = consentReview(installedAppFor(context, rule.uid, rule.pkg), action, state)
+            if (snapshot.policy.isNotEmpty() || refusedAll.isNotEmpty() || search.isNotEmpty()) {
+                OutlinedTextField(
+                    value = search,
+                    onValueChange = { search = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.mgr_superuser_search_rules)) },
+                    trailingIcon = if (search.isEmpty()) null else {
+                        { TextButton(onClick = { search = "" }) { Text(stringResource(R.string.mgr_action_clear)) } }
                     },
                 )
             }
-        }
-    }
-    Spacer(Modifier.height(12.dp))
-
-    val activeIds = active.mapTo(mutableSetOf()) { it.uid to it.pkg }
-    val inactive = snapshot.authorized.filterNot { (it.uid to it.pkg) in activeIds }
-        .matchingRules(search, labels)
-    if (!snapshot.serviceDown && inactive.isNotEmpty()) SectionCard(stringResource(R.string.mgr_superuser_expired_grants)) {
-        inactive.forEach { rule ->
-            Text(
-                stringResource(
-                    R.string.mgr_superuser_inactive_rule_line,
-                    rule.pkg,
-                    rule.uid,
-                    policyDurationText(rule),
-                ),
-            )
-            TextButton(onClick = {
-                reviewConsent = consentReview(installedAppFor(context, rule.uid, rule.pkg), ConsentAction.REVOKE, state)
-            }, enabled = !state.busy) {
-                Text(stringResource(R.string.mgr_superuser_revoke_uid, rule.uid))
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                RuleFilter.entries.forEach { filter ->
+                    FilterChip(
+                        selected = ruleFilter == filter,
+                        onClick = { ruleFilter = filter },
+                        label = { Text(stringResource(filter.labelRes, filterCounts[filter] ?: 0)) },
+                    )
+                }
+            }
+            when (ruleFilter) {
+                RuleFilter.ALLOWED -> {
+                    if (granted.isEmpty()) {
+                        Text(
+                            stringResource(
+                                if (search.isBlank()) R.string.mgr_superuser_no_authorized
+                                else R.string.mgr_superuser_no_matching_authorized,
+                            ),
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        granted.forEachIndexed { index, rule ->
+                            if (index > 0) HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                            key(rule.uid, rule.pkg) {
+                                AuthorizedApp(
+                                    rule, labels[rule.pkg] ?: rule.pkg, state, controller,
+                                    onDetails = { detailRule = it },
+                                    onReview = { action ->
+                                        reviewConsent = consentReview(installedAppFor(context, rule.uid, rule.pkg), action, state)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                RuleFilter.DENIED -> {
+                    if (denied.isEmpty()) {
+                        Text(
+                            stringResource(
+                                if (search.isBlank()) R.string.mgr_superuser_no_denied
+                                else R.string.mgr_superuser_no_matching_denied,
+                            ),
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        denied.forEachIndexed { index, rule ->
+                            if (index > 0) HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                Text(labels[rule.pkg] ?: rule.pkg, fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                Text(
+                                    stringResource(R.string.mgr_package_uid_line, rule.pkg, rule.uid),
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Text(
+                                    stringResource(R.string.mgr_superuser_deny_rule_note),
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row {
+                                    if (rule.uid == snapshot.actorUid) {
+                                        Button(onClick = {
+                                            reviewConsent = consentReview(installedAppFor(context, rule.uid, rule.pkg), ConsentAction.UNDENY, state)
+                                        }, enabled = !state.busy) { Text(stringResource(R.string.mgr_superuser_lift_veto)) }
+                                        Spacer(Modifier.width(8.dp))
+                                    }
+                                    OutlinedButton(onClick = {
+                                        reviewConsent = consentReview(installedAppFor(context, rule.uid, rule.pkg), ConsentAction.REVOKE, state)
+                                    }, enabled = !state.busy) { Text(stringResource(R.string.mgr_superuser_revoke)) }
+                                }
+                            }
+                        }
+                    }
+                }
+                RuleFilter.EXPIRED -> {
+                    if (inactive.isEmpty()) {
+                        Text(
+                            stringResource(
+                                if (search.isBlank()) R.string.mgr_superuser_no_expired
+                                else R.string.mgr_superuser_no_matching_expired,
+                            ),
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        inactive.forEachIndexed { index, rule ->
+                            if (index > 0) HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                Text(
+                                    stringResource(
+                                        R.string.mgr_superuser_inactive_rule_line,
+                                        rule.pkg,
+                                        rule.uid,
+                                        policyDurationText(rule),
+                                    ),
+                                )
+                                TextButton(onClick = {
+                                    reviewConsent = consentReview(installedAppFor(context, rule.uid, rule.pkg), ConsentAction.REVOKE, state)
+                                }, enabled = !state.busy) {
+                                    Text(stringResource(R.string.mgr_superuser_revoke_uid, rule.uid))
+                                }
+                            }
+                        }
+                    }
+                }
+                RuleFilter.REFUSED -> {
+                    if (refused.isEmpty()) {
+                        Text(
+                            stringResource(
+                                if (search.isBlank()) R.string.mgr_superuser_no_refused
+                                else R.string.mgr_superuser_no_matching_refused,
+                            ),
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        refused.forEachIndexed { index, request ->
+                            if (index > 0) HorizontalDivider(Modifier.padding(vertical = 6.dp))
+                            Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                                Text(labelFor(context, request.pkg), fontWeight = FontWeight.Medium, fontSize = 14.sp)
+                                Text(
+                                    stringResource(R.string.mgr_package_uid_line, request.pkg, request.uid),
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                Spacer(Modifier.height(6.dp))
+                                Row {
+                                    Button(onClick = {
+                                        reviewConsent = consentReview(installedAppFor(context, request.uid, request.pkg), ConsentAction.GRANT, state)
+                                    }, enabled = !state.busy) { Text(stringResource(R.string.mgr_superuser_grant)) }
+                                    Spacer(Modifier.width(8.dp))
+                                    OutlinedButton(onClick = {
+                                        reviewConsent = consentReview(installedAppFor(context, request.uid, request.pkg), ConsentAction.DENY, state)
+                                    }, enabled = !state.busy) { Text(stringResource(R.string.mgr_superuser_deny)) }
+                                }
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -1207,35 +1315,6 @@ private fun SuperuserScreen(state: UiState, controller: ManagerController) {
             },
         )
     }
-    SectionCard(stringResource(R.string.mgr_superuser_refused_apps)) {
-        if (snapshot.serviceDown) {
-            Text(stringResource(R.string.mgr_superuser_no_live), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else if (snapshot.refused.isEmpty()) {
-            Text(stringResource(R.string.mgr_superuser_no_refused), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            snapshot.refused.forEach { request ->
-                Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                    Text(labelFor(context, request.pkg), fontWeight = FontWeight.Medium, fontSize = 14.sp)
-                    Text(
-                        stringResource(R.string.mgr_package_uid_line, request.pkg, request.uid),
-                        fontSize = 12.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    Row {
-                        Button(onClick = {
-                            reviewConsent = consentReview(installedAppFor(context, request.uid, request.pkg), ConsentAction.GRANT, state)
-                        }, enabled = !state.busy) { Text(stringResource(R.string.mgr_superuser_grant)) }
-                        Spacer(Modifier.width(8.dp))
-                        OutlinedButton(onClick = {
-                            reviewConsent = consentReview(installedAppFor(context, request.uid, request.pkg), ConsentAction.DENY, state)
-                        }, enabled = !state.busy) { Text(stringResource(R.string.mgr_superuser_deny)) }
-                    }
-                }
-                HorizontalDivider(Modifier.padding(vertical = 6.dp))
-            }
-        }
-    }
     Spacer(Modifier.height(12.dp))
 
     SectionCard(stringResource(R.string.mgr_superuser_sessions)) {
@@ -1309,7 +1388,7 @@ private fun AuthorizedApp(
         runCatching { context.packageManager.getPackagesForUid(rule.uid)?.toList() }.getOrNull().orEmpty()
     }
     val sharedNotice = sharedUidCardNotice(rule.uid, uidPackages)
-    SectionCard(null) {
+    Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             PackageIcon(rule.pkg)
             Spacer(Modifier.width(12.dp))
@@ -2655,9 +2734,6 @@ private fun DiagnosticsScreen(state: UiState, controller: ManagerController) {
         snapshot = snapshot,
         moduleInventoryAvailable = snapshot.moduleError == null && state.sessionId != null,
     )
-    Spacer(Modifier.height(12.dp))
-
-    AuditLog(snapshot)
 }
 
 @Composable

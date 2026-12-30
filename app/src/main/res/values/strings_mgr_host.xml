@@ -42,6 +42,8 @@
     <string name="mgr_host_relock_help">Relock delay after leaving PhantomSU.</string>
     <string name="mgr_host_root_configuration">Root configuration</string>
     <string name="mgr_host_shizuku">Shizuku</string>
+    <string name="mgr_host_auto_jailbreak">Enable jailbreak mode automatically</string>
+    <string name="mgr_host_auto_jailbreak_summary">Turns on jailbreak mode after the root session starts. Modules need it to load. On by default.</string>
     <string name="mgr_host_advanced_profile_settings">Advanced profile settings</string>
     <string name="mgr_host_advanced_profile_summary">Profile configuration, parameters and log export</string>
     <string name="mgr_host_modules_group">Modules</string>
@@ -53,6 +55,7 @@
     <string name="mgr_host_backup_restore">Backup and restore</string>
     <string name="mgr_host_backup_restore_summary">Export or restore non-sensitive settings</string>
     <string name="mgr_host_audit_history">Audit history</string>
+    <string name="mgr_host_audit_log_summary">View and filter root access records</string>
     <string name="mgr_host_audit_history_help">Audit records are read from the device audit log maintained by srmd. The Manager keeps no local history; the retention window filters this view.</string>
     <string name="mgr_host_days_7">7 days</string>
     <string name="mgr_host_days_30">30 days</string>
@@ -97,6 +100,7 @@
     <string name="mgr_host_root_status_explanation">Device-wide root status requires a verified gateway. A supported profile or ready Shizuku connection alone does not mean root is active.</string>
     <string name="mgr_host_starting">Starting…</string>
     <string name="mgr_host_start_root_session">Start root session</string>
+    <string name="mgr_host_check_root_session">Check root session status</string>
     <string name="mgr_host_do_not_start_another">Do not start another session if a chain is already active.</string>
 
     <string name="mgr_host_shizuku_not_enabled">Not enabled for PhantomSU</string>

@@ -208,8 +208,10 @@ adb install -r -t build/app/outputs/apk/debug/PhantomSU-v0.1\(<commit count>\)-a
 2. Open PhantomSU and check that the kernel is recognised.
 3. Tap **Start root session**. The chain runs and prints its log; exit code 0
    means uid 0 was proved.
-4. The app starts the root service. The Home card shows `started pid=…` and
-   `Root service`; the Superuser page lists grants and waiting requests.
+4. The app starts the root service and turns on jailbreak mode automatically
+   (default on; change it in Settings → Root configuration). The Home card
+   shows `started pid=…`, `Root service` and the jailbreak state; the Superuser
+   page lists grants and waiting requests.
 5. Modules → **Open manager session** to list packages, **Install session package
    (.zip)** to install one, and Disable / Enable / Remove on each row.
 
@@ -218,7 +220,10 @@ because the chain does not: `srmd` only runs with a live uid-0 client.
 
 ## Known limits
 
-- **Jailbreak mode needs a tap after boot.** `srm jailbreak activate` loads
+- **Jailbreak mode turns on with the root session.** After the root session is
+  live and the root service answers, the app runs `srm jailbreak activate` once
+  per session. The setting `Enable jailbreak mode automatically` is on by
+  default; turn it off to activate manually from the Home card. Activation loads
   the saved effective-permissive policy and mounts the module overlay over
   `/system` in the zygote mount namespaces. It affects apps forked after the
   mount. SELinux stays `Enforcing` (`enforce=1`); permissive is per-domain in the
@@ -275,7 +280,7 @@ because the chain does not: `srmd` only runs with a live uid-0 client.
 | "Harness verification failed" | Packaged SRM assets failed their manifest or checksum check. Reinstall the Manager. |
 | `srm: cannot connect to srmd` | Same as the first row: the daemon is not up. |
 | Modules empty, `ksud module list` works | The page needs a session. Tap **Open manager session**. |
-| Jailbreak inactive after boot (`overlay=off`, `jailbreak=inactive`) | Tap **Activate jailbreak mode** after **Start root session**. |
+| Jailbreak inactive after boot (`overlay=off`, `jailbreak=inactive`) | Check that **Enable jailbreak mode automatically** is on, then tap **Start root session**, or tap **Activate jailbreak mode** on Home. |
 
 ## Repository layout
 

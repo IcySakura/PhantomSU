@@ -137,6 +137,7 @@ fun PhantomSuApp(
     var navigationStyle by remember(appearance, appearanceRevision) { mutableStateOf(appearance.navigationStyle) }
     val settingsStore = remember(context) { ManagerSettingsStore(context) }
     var auditRetentionDays by remember(settingsStore) { mutableStateOf(settingsStore.settings.auditRetentionDays) }
+    var autoJailbreak by remember(settingsStore) { mutableStateOf(settingsStore.settings.autoEnableJailbreak) }
     var webUiDebug by remember(appearance, appearanceRevision) { mutableStateOf(appearance.webUiDebugLogging) }
     var lockEnabled by remember(lockPreferences) { mutableStateOf(lockPreferences.enabled) }
     var relockSeconds by remember(lockPreferences) { mutableStateOf(lockPreferences.relockSeconds) }
@@ -243,13 +244,56 @@ fun PhantomSuApp(
                         ) {
                             when (page) {
                                 PhantomPage.Home -> {
+                                    RootStatus(
+                                        state = state,
+                                        managerSessionActive = managerSessionActive,
+                                        managerChecked = managerChecked,
+                                        managerBusy = managerState.busy,
+                                        onCheck = { startOnClear ->
+                                            managerController.refresh { snapshot ->
+                                                if (startOnClear && snapshot != null &&
+                                                    snapshot.checked && !snapshot.sessionLive
+                                                ) {
+                                                    actions.onRun()
+                                                }
+                                            }
+                                        },
+                                    ) { navigate(PhantomPage.RunLogs) }
                                     manager()
-                                    RootStatus(state, managerSessionActive, managerChecked, actions::onRun) { navigate(PhantomPage.RunLogs) }
                                 }
                                 PhantomPage.Apps, PhantomPage.Modules, PhantomPage.Audit, PhantomPage.Diagnostics, PhantomPage.About -> manager()
                                 PhantomPage.Backup -> BackupSettingsScreen()
                                 PhantomPage.Templates -> TemplateSettingsScreen()
                                 PhantomPage.Settings -> {
+                                    PhantomGroup(stringResource(R.string.mgr_host_root_configuration)) {
+                                        ProfileLink(stringResource(R.string.mgr_host_shizuku), actions::onStatusClick, shizukuLine(state), enabled = !state.running)
+                                        HorizontalDivider()
+                                        ProfileLink(stringResource(R.string.mgr_host_advanced_profile_settings), {
+                                            actions.onOpenAdvanced()
+                                            navigate(PhantomPage.Profile)
+                                        }, stringResource(R.string.mgr_host_advanced_profile_summary), enabled = !state.running)
+                                        HorizontalDivider()
+                                        AppearanceToggle(stringResource(R.string.mgr_host_auto_jailbreak), autoJailbreak) { checked ->
+                                            autoJailbreak = checked
+                                            settingsStore.settings = settingsStore.settings.copy(autoEnableJailbreak = checked)
+                                        }
+                                        Text(
+                                            stringResource(R.string.mgr_host_auto_jailbreak_summary),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                    if (hasCatalog) PhantomGroup(stringResource(R.string.mgr_host_modules_group)) {
+                                        ProfileLink(stringResource(R.string.mgr_host_module_repositories), { navigate(PhantomPage.Repositories) },
+                                            stringResource(R.string.mgr_host_module_repositories_summary))
+                                        HorizontalDivider()
+                                        ProfileLink(stringResource(R.string.mgr_host_permission_templates), { navigate(PhantomPage.Templates) },
+                                            stringResource(R.string.mgr_host_permission_templates_summary))
+                                    }
+                                    PhantomGroup(stringResource(R.string.mgr_host_backup_group)) {
+                                        ProfileLink(stringResource(R.string.mgr_host_backup_restore), { navigate(PhantomPage.Backup) },
+                                            stringResource(R.string.mgr_host_backup_restore_summary))
+                                    }
                                     PhantomGroup(stringResource(R.string.mgr_host_settings_appearance)) {
                                         FlowRow(
                                             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -372,26 +416,10 @@ fun PhantomSuApp(
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     }
-                                    PhantomGroup(stringResource(R.string.mgr_host_root_configuration)) {
-                                        ProfileLink(stringResource(R.string.mgr_host_shizuku), actions::onStatusClick, shizukuLine(state), enabled = !state.running)
-                                        HorizontalDivider()
-                                        ProfileLink(stringResource(R.string.mgr_host_advanced_profile_settings), {
-                                            actions.onOpenAdvanced()
-                                            navigate(PhantomPage.Profile)
-                                        }, stringResource(R.string.mgr_host_advanced_profile_summary), enabled = !state.running)
-                                    }
-                                    if (hasCatalog) PhantomGroup(stringResource(R.string.mgr_host_modules_group)) {
-                                        ProfileLink(stringResource(R.string.mgr_host_module_repositories), { navigate(PhantomPage.Repositories) },
-                                            stringResource(R.string.mgr_host_module_repositories_summary))
-                                        HorizontalDivider()
-                                        ProfileLink(stringResource(R.string.mgr_host_permission_templates), { navigate(PhantomPage.Templates) },
-                                            stringResource(R.string.mgr_host_permission_templates_summary))
-                                    }
-                                    PhantomGroup(stringResource(R.string.mgr_host_backup_group)) {
-                                        ProfileLink(stringResource(R.string.mgr_host_backup_restore), { navigate(PhantomPage.Backup) },
-                                            stringResource(R.string.mgr_host_backup_restore_summary))
-                                    }
                                     PhantomGroup(stringResource(R.string.mgr_host_audit_history)) {
+                                        ProfileLink(stringResource(R.string.mgr_host_page_audit), { navigate(PhantomPage.Audit) },
+                                            stringResource(R.string.mgr_host_audit_log_summary))
+                                        HorizontalDivider()
                                         Text(
                                             stringResource(R.string.mgr_host_audit_history_help),
                                             style = MaterialTheme.typography.bodySmall,
@@ -431,7 +459,7 @@ fun PhantomSuApp(
                                     PhantomGroup(stringResource(R.string.mgr_host_system)) {
                                         ProfileLink(stringResource(R.string.mgr_host_run_logs), { navigate(PhantomPage.RunLogs) }, stringResource(R.string.mgr_host_run_logs_summary))
                                         HorizontalDivider()
-                                        ProfileLink(stringResource(R.string.mgr_host_diagnostics_audit), { navigate(PhantomPage.Diagnostics) })
+                                        ProfileLink(stringResource(R.string.mgr_host_page_diagnostics), { navigate(PhantomPage.Diagnostics) })
                                         HorizontalDivider()
                                         ProfileLink(stringResource(R.string.mgr_host_about_phantom_su), { navigate(PhantomPage.About) })
                                     }
@@ -663,7 +691,8 @@ private fun RootStatus(
     state: GhostlockUiState,
     managerSessionActive: Boolean,
     managerChecked: Boolean,
-    onRun: () -> Unit,
+    managerBusy: Boolean,
+    onCheck: (startOnClear: Boolean) -> Unit,
     onLogs: () -> Unit,
 ) {
     PhantomGroup(stringResource(R.string.mgr_host_root_access)) {
@@ -725,11 +754,25 @@ private fun RootStatus(
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         PhantomDetail(stringResource(R.string.mgr_host_shizuku), shizukuLine(state))
+        val startEnabled = state.kernelSupported && !state.running && !managerSessionActive && !managerBusy
+        val checkEnabled = !state.running && !managerSessionActive && !managerBusy
         Button(
-            onClick = onRun,
-            enabled = state.kernelSupported && !state.running && !managerSessionActive,
+            // Check the real root session state first. The start attempt is
+            // sent only after a fresh check confirms no session is active.
+            onClick = { onCheck(managerChecked) },
+            enabled = if (managerChecked) startEnabled else checkEnabled,
             modifier = Modifier.fillMaxWidth(),
-        ) { Text(stringResource(if (state.rootRunResult == RootRunResult.Running) R.string.mgr_host_starting else R.string.mgr_host_start_root_session)) }
+        ) {
+            Text(
+                stringResource(
+                    when {
+                        state.rootRunResult == RootRunResult.Running -> R.string.mgr_host_starting
+                        !managerChecked -> R.string.mgr_host_check_root_session
+                        else -> R.string.mgr_host_start_root_session
+                    },
+                ),
+            )
+        }
         if (!managerSessionActive) {
             Text(stringResource(R.string.mgr_host_do_not_start_another),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

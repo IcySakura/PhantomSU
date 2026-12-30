@@ -69,6 +69,11 @@
     <string name="mgr_jailbreak_readable">可读</string>
     <string name="mgr_jailbreak_denied">被拒绝</string>
     <string name="mgr_jailbreak_activate">激活越狱模式</string>
+    <string name="mgr_jailbreak_activated">越狱模式已激活</string>
+    <string name="mgr_jailbreak_auto_active_note">激活后启动的应用可以使用模块和应用的 su。此模式会保持开启直到重启。</string>
+    <string name="mgr_jailbreak_auto_inactive_note">启动 root 会话后会自动开启。模块需要它才能加载。</string>
+    <string name="mgr_jailbreak_show_advanced">高级选项</string>
+    <string name="mgr_jailbreak_hide_advanced">隐藏高级选项</string>
     <string name="mgr_jailbreak_save_for_reboot">保存策略以在重启后使用</string>
     <string name="mgr_jailbreak_mount_modules">挂载模块</string>
     <string name="mgr_jailbreak_remove_overlay">移除 overlay</string>
@@ -108,6 +113,11 @@
     <string name="mgr_superuser_always">始终允许</string>
     <string name="mgr_superuser_deny">拒绝</string>
     <string name="mgr_superuser_search_rules">按应用、包名或 UID 搜索规则</string>
+    <string name="mgr_superuser_rules_title">应用规则</string>
+    <string name="mgr_superuser_filter_allowed">已允许 %1$d</string>
+    <string name="mgr_superuser_filter_denied">已拒绝 %1$d</string>
+    <string name="mgr_superuser_filter_expired">已过期 %1$d</string>
+    <string name="mgr_superuser_filter_refused">已回绝 %1$d</string>
     <string name="mgr_superuser_denied_apps">被拒绝的应用</string>
     <string name="mgr_superuser_no_denied">没有被拒绝的应用。</string>
     <string name="mgr_superuser_no_matching_denied">没有匹配的被拒绝应用。</string>
@@ -120,6 +130,8 @@
     <string name="mgr_superuser_no_authorized">没有已授权应用。</string>
     <string name="mgr_superuser_no_matching_authorized">没有匹配的已授权应用。</string>
     <string name="mgr_superuser_expired_grants">已过期或被阻止的授权</string>
+    <string name="mgr_superuser_no_expired">没有过期或被阻止的授权。</string>
+    <string name="mgr_superuser_no_matching_expired">没有匹配的过期授权。</string>
     <string name="mgr_superuser_revoke_uid">撤销 UID %1$d 的规则</string>
     <string name="mgr_package_uid_line">%1$s · uid %2$d</string>
     <string name="mgr_superuser_inactive_rule_line">%1$s · UID %2$d · %3$s</string>
@@ -144,6 +156,7 @@
     <string name="mgr_policy_revoke">撤销</string>
     <string name="mgr_superuser_refused_apps">被拒绝的应用（来自审计日志）</string>
     <string name="mgr_superuser_no_refused">没有无规则的被拒绝应用。</string>
+    <string name="mgr_superuser_no_matching_refused">没有匹配的被拒绝应用。</string>
     <string name="mgr_superuser_grant">授权</string>
     <string name="mgr_superuser_sessions">会话</string>
     <string name="mgr_superuser_manager_session">Manager 会话</string>

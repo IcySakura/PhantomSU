@@ -66,6 +66,7 @@ internal data class BackupDocument(
             SettingsCodec.KEY_USE_DIRECT_GATEWAY,
             SettingsCodec.KEY_AUTO_CLOSE_MINUTES,
             SettingsCodec.KEY_AUDIT_RETENTION_DAYS,
+            SettingsCodec.KEY_AUTO_ENABLE_JAILBREAK,
         )
         if (settings.keys.any { it !in allowedSettings }) return "Backup contains an unsupported setting."
         if (settings.size > 16 || settings.values.any { it.length > 256 }) return "Backup settings are too large."
